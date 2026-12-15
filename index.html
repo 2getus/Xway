@@ -10,16 +10,15 @@
   <!-- MODALE LOGIN FALLBACK (se aperto senza SSO Upoint) -->
   <div class="login-overlay" id="loginOverlay">
     <form class="login-card" id="loginForm">
-      <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;">
-        <svg width="28" height="28" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+      <div style="display:flex;align-items:center;justify-content:center;margin-bottom:14px;">
+        <svg width="34" height="34" viewBox="0 0 32 32" fill="none" aria-label="XWAY">
           <path d="M5 4L27 28" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/>
           <path d="M27 4L5 28" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/>
           <line x1="16" y1="19.5" x2="16" y2="22.5" stroke="#f59e0b" stroke-width="2.4" stroke-linecap="round"/>
           <line x1="16" y1="25.5" x2="16" y2="28.5" stroke="#f59e0b" stroke-width="2.4" stroke-linecap="round"/>
         </svg>
-        <strong style="font-size:18px;letter-spacing:0.08em;">XWAY</strong>
       </div>
-      <p style="font-size:13px;color:var(--text-soft);margin:0 0 14px;">Accedi con le tue credenziali Upoint per avviare la sala refertazione.</p>
+      <p style="font-size:13px;color:var(--text-soft);margin:0 0 14px;text-align:center;">Accedi con le tue credenziali Upoint per avviare la sala refertazione.</p>
       <div class="mdc-field" style="margin-bottom:10px;">
         <label for="loginEmail">Email istituzionale</label>
         <input id="loginEmail" type="email" required placeholder="nome@ospedale.it" />
@@ -29,7 +28,7 @@
         <input id="loginPassword" type="password" required />
       </div>
       <div id="loginError" style="color:#ef4444;font-size:12px;margin-bottom:10px;"></div>
-      <button type="submit" class="btn-primary-amber" style="width:100%;">Entra in XWAY</button>
+      <button type="submit" class="btn-primary-amber" style="width:100%;">Entra in sala refertazione</button>
     </form>
   </div>
 
@@ -47,14 +46,14 @@
         <span class="u-tactile-dot" aria-hidden="true"></span>
       </button>
 
-      <div class="xway-brand" title="XWAY Radiology">
+      <!-- Solo pittogramma X con tratteggio autostradale -->
+      <div class="xway-brand-badge" title="Refertazione Radiologica Veloce">
         <svg width="24" height="24" viewBox="0 0 32 32" fill="none" aria-hidden="true">
           <path d="M5 4L27 28" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/>
           <path d="M27 4L5 28" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/>
           <line x1="16" y1="19.5" x2="16" y2="22.5" stroke="#f59e0b" stroke-width="2.4" stroke-linecap="round"/>
           <line x1="16" y1="25.5" x2="16" y2="28.5" stroke="#f59e0b" stroke-width="2.4" stroke-linecap="round"/>
         </svg>
-        <span>XWAY</span>
       </div>
     </div>
 
