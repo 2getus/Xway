@@ -74,7 +74,7 @@ html, body {
 .topbar-left {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
 }
 
 /* PULSANTE TATTILE UPOINT (identico a Upoint & DMTdesk) */
@@ -126,14 +126,16 @@ html, body {
   box-shadow: 0 0 6px rgba(239, 68, 68, 0.85);
 }
 
-.xway-brand {
+.xway-brand-badge {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  font-weight: 900;
-  letter-spacing: 0.08em;
-  font-size: 13px;
-  color: var(--text-soft);
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-ivory);
 }
 
 /* 4 METODICHE AL CENTRO */
