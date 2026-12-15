@@ -1,10 +1,13 @@
 window.XWAY_CONFIG = {
-  appName: "XWAY",
+  // Stessa istanza SupaUpoint di Upoint e DMTdesk
   supabaseUrl: "https://cxeunwzelvjgwhdbjbji.supabase.co",
-  supabasePublishableKey: "sb_publishable_lP9fc-4ZPlNcC_g8F6WmBA_dz_bx0AK",
-  upointReturnUrl: "https://upoint-alpha.vercel.app/",
+  supabasePublishableKey:
+    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImN4ZXVud3plbHZqZ3doZGJqYmppIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1MzgyNDEsImV4cCI6MjExMjExNDI0MX0.DXoaOOdfze8M06XJhBN-q5AtA987PE4ZPcufgo_XiTs",
+
+  // Proxy serverless Vercel verso Gemini
   geminiProxyUrl: "/api/gemini",
   geminiModel: "gemini-2.5-flash",
-  pdfWorkerPath: "/lib/pdf.worker.min.js",
-  allowedRoles: ["CEO", "Admin", "Medico Master", "Medico", "Specializzando"]
+
+  // URL di ritorno verso Upoint
+  upointReturnUrl: "https://upoint-alpha.vercel.app/"
 };
