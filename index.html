@@ -4,9 +4,33 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>XWAY — Refertazione Radiologica Veloce</title>
-  <link rel="stylesheet" href="/css/darkroom.css" />
+  <link rel="stylesheet" href="css/darkroom.css" />
 </head>
 <body data-theme="blackboard">
+  <!-- BARRA DIAGNOSTICA VISIBILE SOLO IN CASO DI FILE MANCANTE SU GITHUB/VERCEL -->
+  <div id="xwayBootErrorBar" style="display:none;background:#991b1b;color:#fef2f2;padding:10px 16px;font-size:13px;font-weight:700;border-bottom:2px solid #ef4444;z-index:99999;position:relative;"></div>
+
+  <script>
+    window.__xwayScriptErrors = [];
+    window.addEventListener("error", function (ev) {
+      var target = ev && ev.target;
+      var msg = "";
+      if (target && (target.tagName === "SCRIPT" || target.tagName === "LINK")) {
+        msg = "File non trovato su GitHub/Vercel: " + (target.src || target.href);
+      } else if (ev && ev.message) {
+        msg = "Errore JS: " + ev.message + (ev.filename ? " (" + ev.filename.split("/").pop() + ":" + ev.lineno + ")" : "");
+      }
+      if (msg) {
+        window.__xwayScriptErrors.push(msg);
+        var bar = document.getElementById("xwayBootErrorBar");
+        if (bar) {
+          bar.style.display = "block";
+          bar.textContent = "⚠️ " + window.__xwayScriptErrors.join("  |  ");
+        }
+      }
+    }, true);
+  </script>
+
   <!-- MODALE LOGIN FALLBACK (se aperto senza SSO Upoint) -->
   <div class="login-overlay" id="loginOverlay">
     <form class="login-card" id="loginForm">
@@ -245,33 +269,41 @@
   <div class="copy-toast" id="copyFlashToast"></div>
 
   <!-- MODULI CORE XWAY -->
-  <script src="/js/config.js"></script>
-  <script src="/js/session.js"></script>
-  <script src="/js/privacy-guard.js"></script>
-  <script src="/js/prior-reader.js"></script>
-  <script src="/js/dictation.js"></script>
-  <script src="/js/contrast-helper.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/session.js"></script>
+  <script src="js/privacy-guard.js"></script>
+  <script src="js/prior-reader.js"></script>
+  <script src="js/dictation.js"></script>
+  <script src="js/contrast-helper.js"></script>
 
   <!-- CATALOGO ACR RADS + TEMPLATE NON-RADS -->
-  <script src="/rads/pirads.js"></script>
-  <script src="/rads/lirads.js"></script>
-  <script src="/rads/birads.js"></script>
-  <script src="/rads/tirads.js"></script>
-  <script src="/rads/orads.js"></script>
-  <script src="/rads/bosniak.js"></script>
-  <script src="/rads/lungrads.js"></script>
-  <script src="/rads/crads.js"></script>
-  <script src="/rads/general-ct.js"></script>
-  <script src="/rads/general-mri.js"></script>
-  <script src="/rads/general-us.js"></script>
-  <script src="/rads/general-rx.js"></script>
-  <script src="/rads/index.js"></script>
+  <script src="rads/pirads.js"></script>
+  <script src="rads/lirads.js"></script>
+  <script src="rads/birads.js"></script>
+  <script src="rads/tirads.js"></script>
+  <script src="rads/orads.js"></script>
+  <script src="rads/bosniak.js"></script>
+  <script src="rads/lungrads.js"></script>
+  <script src="rads/crads.js"></script>
+  <script src="rads/general-ct.js"></script>
+  <script src="rads/general-mri.js"></script>
+  <script src="rads/general-us.js"></script>
+  <script src="rads/general-rx.js"></script>
+  <script src="rads/index.js"></script>
 
-  <script src="/js/gemini-rads.js"></script>
-  <script src="/js/app.js"></script>
+  <script src="js/gemini-rads.js"></script>
+  <script src="js/app.js"></script>
 
-  <!-- LIBRERIE OPZIONALI LOCALI CARICATE IN FONDO (non bloccano mai l'interfaccia) -->
-  <script src="/lib/pdf.min.js" defer></script>
-  <script src="/lib/mammoth.browser.min.js" defer></script>
+  <script>
+    if (!window.__xwayAppBooted) {
+      var bar = document.getElementById("xwayBootErrorBar");
+      if (bar) {
+        bar.style.display = "block";
+        if (!bar.textContent) {
+          bar.textContent = "⚠️ js/app.js non è stato caricato: controlla su GitHub che il file sia in js/app.js";
+        }
+      }
+    }
+  </script>
 </body>
 </html>
