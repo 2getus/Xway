@@ -48,14 +48,19 @@ window.XWAY_GEMINI = (function () {
   async function extractPriorTargets(cleanPriorText, fallbackDate, selection) {
     var modLabel = selection ? selection.modality + " " + selection.district.label : "Radiologia";
     var dateFallback = fallbackDate || "data non specificata";
+    var schemaExample = JSON.stringify({
+      examDate: "GG/MM/AAAA",
+      targets: [{ id: "t1", label: "Descrizione sintetica max 14 parole" }]
+    });
 
     var prompt =
       "Sei un assistente di estrazione strutturata per la refertazione radiologica. " +
       "Analizza il seguente referto radiologico precedente (gia anonimizzato) relativo a: " + modLabel + ". " +
       "Estrai ESCLUSIVAMENTE: " +
-      "1) La data dell'esame precedente (se non trovata nel testo, usa '" + dateFallback + "'). " +
-      "2) L'elenco dei reperti patologici o dubbi rilevanti che il radiologo DEVE rivalutare nel controllo odierno. Se negativo, restituisci un solo target: 'Conferma negativita quadro precedente'. " +
-      'Rispondi SOLO con questo JSON valido: {"examDate":"GG/MM/AAAA","targets":[{"id":"t1","label":"Descrizione sintetica max 14 parole"}]}. ' +
+      "1) La data dell'esame precedente (se non trovata nel testo, usa: " + dateFallback + "). " +
+      "2) L'elenco dei reperti patologici o dubbi rilevanti che il radiologo DEVE rivalutare nel controllo odierno. " +
+      "Se negativo, restituisci un solo target: Conferma negativita quadro precedente. " +
+      "Rispondi SOLO con JSON valido rispettando questo schema: " + schemaExample + ". " +
       "TESTO REFERTO PRECEDENTE: " + cleanPriorText;
 
     var parsed = await callProxy(prompt);
@@ -103,6 +108,21 @@ window.XWAY_GEMINI = (function () {
       ? JSON.stringify(supplementalChoices)
       : "Nessuna integrazione manuale.";
 
+    var outputSchema = JSON.stringify({
+      tecnica: "Testo pulito sezione Tecnica",
+      reperti: "Testo pulito sezione Reperti",
+      conclusioni: "Testo pulito sezione Conclusioni",
+      rads: {
+        isRads: Boolean(modObj.isRads),
+        version: modObj.version,
+        scoreCalculable: true,
+        proposedScore: "Proposta ACR oppure Esame Standard",
+        extractedParameters: [{ label: "Parametro", value: "Valore" }],
+        missingParameters: [{ key: "chiave", prompt: "Dato mancante?", choices: ["Opzione 1", "Opzione 2"] }]
+      },
+      targetUpdates: [{ id: "t1", status: "resolved", resolutionNote: "Sintesi breve" }]
+    });
+
     var prompt =
       "Sei XWAY, assistente di refertazione radiologica clinica. " +
       "VINCOLI MEDICO-LEGALI: ogni classificazione e una Proposta ACR subordinata al medico; divieto assoluto di inventare misure o reperti non detti; " +
@@ -117,9 +137,9 @@ window.XWAY_GEMINI = (function () {
       "TEMPLATE ATTUALE -> TECNICA: " + currentReport.tecnica + " | REPERTI: " + currentReport.reperti + " | CONCLUSIONI: " + currentReport.conclusioni + ". " +
       "DETTATURA DEL RADIOLOGO: " + (dictationText || "Nessuna nuova dettatura, rifinisci con i parametri integrati.") + ". " +
       "CONTESTO PRECEDENTE: " + (priorText || "Non fornito.") + ". " +
-      "ISTRUZIONI TARGET: per ogni target affrontato dal medico imposta status='resolved' e resolutionNote; se dichiarato non valutabile imposta status='not_evaluable'; altrimenti lascia 'pending'. " +
-      "ISTRUZIONI ACR RADS (solo se IS_RADS=true): se il quadro e normale/benigno calcola lo score negativo/benigno; se descritta una lesione ma manca un parametro obbligatorio per le regole ACR, imposta scoreCalculable=false, proposedScore='Non calcolabile - dato mancante' e compila missingParameters con choices cliccabili. " +
-      'RESTITUISCI SOLO QUESTO JSON VALIDO: {"tecnica":"...","reperti":"...","conclusioni":"...","rads":{"isRads":' + (modObj.isRads ? "true" : "false") + ',"version":"' + modObj.version + '","scoreCalculable":true,"proposedScore":"...","extractedParameters":[{"label":"...","value":"..."}],"missingParameters":[{"key":"...","prompt":"...","choices":["..."]}]},"targetUpdates":[{"id":"t1","status":"resolved","resolutionNote":"..."}]}';
+      "ISTRUZIONI TARGET: per ogni target affrontato dal medico imposta status=resolved e resolutionNote; se dichiarato non valutabile imposta status=not_evaluable; altrimenti lascia pending. " +
+      "ISTRUZIONI ACR RADS (solo se IS_RADS=true): se il quadro e normale/benigno calcola lo score negativo/benigno; se descritta una lesione ma manca un parametro obbligatorio per le regole ACR, imposta scoreCalculable=false, proposedScore=Non calcolabile - dato mancante e compila missingParameters con choices cliccabili. " +
+      "RESTITUISCI SOLO QUESTO JSON VALIDO: " + outputSchema;
 
     return await callProxy(prompt);
   }
