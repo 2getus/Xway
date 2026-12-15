@@ -1,22 +1,26 @@
 window.XWAY_SESSION = (function () {
-  const CFG = window.XWAY_CONFIG || {};
-  const STORAGE_KEY = "xway_user_session_v1";
-  const RETURN_URL_KEY = "xway_upoint_return_url_v1";
+  var CFG = window.XWAY_CONFIG || {};
+  var STORAGE_KEY = "xway_user_session_v1";
+  var RETURN_URL_KEY = "xway_upoint_return_url_v1";
 
   function isProfileAuthorized(profile) {
     if (!profile) return false;
-    const dept = String(profile.reparto || profile.department_name || "").trim().toLowerCase();
-    const isRadiologia = dept === "radiologia";
-    const hasDeroga = profile.xway_deroga === true;
+    var deptDirect = String(profile.reparto || profile.department_name || "").trim().toLowerCase();
+    var deptJoined =
+      profile.departments && profile.departments.name
+        ? String(profile.departments.name).trim().toLowerCase()
+        : "";
+    var isRadiologia = deptDirect === "radiologia" || deptJoined === "radiologia";
+    var hasDeroga = profile.xway_deroga === true;
     return isRadiologia || hasDeroga;
   }
 
   function parseJwtPayload(token) {
     try {
-      const parts = String(token || "").split(".");
+      var parts = String(token || "").split(".");
       if (parts.length < 2) return null;
-      const b64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
-      const json = decodeURIComponent(
+      var b64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+      var json = decodeURIComponent(
         atob(b64)
           .split("")
           .map(function (c) {
@@ -32,9 +36,9 @@ window.XWAY_SESSION = (function () {
 
   function extractHashToken() {
     try {
-      const rawHash = String(window.location.hash || "").replace(/^#/, "");
+      var rawHash = String(window.location.hash || "").replace(/^#/, "");
       if (!rawHash) return "";
-      const hashParams = new URLSearchParams(rawHash);
+      var hashParams = new URLSearchParams(rawHash);
       return hashParams.get("u_token") || hashParams.get("access_token") || "";
     } catch (e) {
       return "";
@@ -43,8 +47,8 @@ window.XWAY_SESSION = (function () {
 
   function persistReturnUrlFromQuery() {
     try {
-      const p = new URLSearchParams(window.location.search);
-      const back = p.get("u_back");
+      var p = new URLSearchParams(window.location.search);
+      var back = p.get("u_back");
       if (back && /^https?:\/\//i.test(back)) {
         sessionStorage.setItem(RETURN_URL_KEY, back);
       }
@@ -53,8 +57,8 @@ window.XWAY_SESSION = (function () {
 
   function stripUrlTokensImmediately() {
     try {
-      const url = new URL(window.location.href);
-      let modified = false;
+      var url = new URL(window.location.href);
+      var modified = false;
       if (url.searchParams.has("u_token")) {
         url.searchParams.delete("u_token");
         modified = true;
@@ -89,18 +93,17 @@ window.XWAY_SESSION = (function () {
 
   function getReturnUrl() {
     try {
-      const p = new URLSearchParams(window.location.search);
-      const back = p.get("u_back");
+      var p = new URLSearchParams(window.location.search);
+      var back = p.get("u_back");
       if (back && /^https?:\/\//i.test(back)) return back;
-      const saved = sessionStorage.getItem(RETURN_URL_KEY);
+      var saved = sessionStorage.getItem(RETURN_URL_KEY);
       if (saved && /^https?:\/\//i.test(saved)) return saved;
     } catch (e) {}
-    return CFG.upointReturnUrl || "https://upoint-alpha.vercel.app/";
+    return CFG.upointReturnUrl || "[https://upoint-alpha.vercel.app/](https://upoint-alpha.vercel.app/)";
   }
 
   function goBackToUpoint() {
-    const target = getReturnUrl();
-    // Se XWAY è stata aperta in una nuova scheda da Upoint, prova a chiuderla se possibile, altrimenti naviga a Upoint
+    var target = getReturnUrl();
     if (window.opener && !window.opener.closed) {
       try {
         window.opener.focus();
@@ -116,11 +119,13 @@ window.XWAY_SESSION = (function () {
   }
 
   async function fetchAndVerifyProfile(userId, token) {
-    const res = await fetch(
+    var selectCols = "id,full_name,role,username,email,department_id,xway_deroga,departments:department_id(id,name)";
+    var res = await fetch(
       CFG.supabaseUrl +
         "/rest/v1/profiles?id=eq." +
         encodeURIComponent(userId) +
-        "&select=id,full_name,role,username,reparto,xway_deroga",
+        "&select=" +
+        encodeURIComponent(selectCols),
       {
         headers: {
           "apikey": CFG.supabasePublishableKey,
@@ -129,9 +134,29 @@ window.XWAY_SESSION = (function () {
       }
     );
 
-    if (!res.ok) return null;
-    const rows = await res.json();
-    const profile = Array.isArray(rows) && rows[0] ? rows[0] : null;
+    if (!res.ok) {
+      var fallbackRes = await fetch(
+        CFG.supabaseUrl +
+          "/rest/v1/profiles?id=eq." +
+          encodeURIComponent(userId) +
+          "&select=id,full_name,role,username,email,department_id,xway_deroga",
+        {
+          headers: {
+            "apikey": CFG.supabasePublishableKey,
+            "Authorization": "Bearer " + token
+          }
+        }
+      );
+      if (!fallbackRes.ok) return null;
+      var fbRows = await fallbackRes.json();
+      var fbProf = Array.isArray(fbRows) && fbRows[0] ? fbRows[0] : null;
+      if (!fbProf) return null;
+      if (!isProfileAuthorized(fbProf)) return { unauthorized: true };
+      return Object.assign({}, fbProf, { access_token: token });
+    }
+
+    var rows = await res.json();
+    var profile = Array.isArray(rows) && rows[0] ? rows[0] : null;
     if (!profile) return null;
 
     if (!isProfileAuthorized(profile)) {
@@ -141,37 +166,70 @@ window.XWAY_SESSION = (function () {
     return Object.assign({}, profile, { access_token: token });
   }
 
+  async function resolveCandidateEmails(identifier) {
+    var clean = String(identifier || "").trim();
+    if (!clean) throw new Error("Inserisci username o email.");
+    if (clean.indexOf("@") !== -1) return [clean];
+
+    var candidates = [];
+    try {
+      var res = await fetch(
+        CFG.supabaseUrl +
+          "/rest/v1/profiles?username=ilike." +
+          encodeURIComponent(clean) +
+          "&select=email&limit=1",
+        {
+          headers: {
+            "apikey": CFG.supabasePublishableKey
+          }
+        }
+      );
+      if (res.ok) {
+        var rows = await res.json();
+        if (Array.isArray(rows) && rows[0] && rows[0].email) {
+          candidates.push(rows[0].email);
+        }
+      }
+    } catch (e) {}
+
+    var synthetic = clean.toLowerCase() + "@upoint.local";
+    if (candidates.indexOf(synthetic) === -1) {
+      candidates.push(synthetic);
+    }
+    return candidates;
+  }
+
   async function resolveSession() {
     persistReturnUrlFromQuery();
-    const hashToken = extractHashToken();
+    var hashToken = extractHashToken();
     stripUrlTokensImmediately();
 
-    let stored = null;
+    var stored = null;
     try {
-      const raw = sessionStorage.getItem(STORAGE_KEY) || localStorage.getItem(STORAGE_KEY);
+      var raw = sessionStorage.getItem(STORAGE_KEY) || localStorage.getItem(STORAGE_KEY);
       if (raw) stored = JSON.parse(raw);
     } catch (e) {}
 
-    const token = hashToken || (stored && stored.access_token) || "";
+    var token = hashToken || (stored && stored.access_token) || "";
     if (!token) {
       return null;
     }
 
-    const claims = parseJwtPayload(token);
-    const nowSec = Math.floor(Date.now() / 1000);
+    var claims = parseJwtPayload(token);
+    var nowSec = Math.floor(Date.now() / 1000);
     if (claims && claims.exp && claims.exp < nowSec) {
       clearSession();
       return null;
     }
 
-    const userId = claims && claims.sub ? claims.sub : (stored && stored.id) || "";
+    var userId = claims && claims.sub ? claims.sub : (stored && stored.id) || "";
     if (!userId) {
       clearSession();
       return null;
     }
 
     try {
-      const verified = await fetchAndVerifyProfile(userId, token);
+      var verified = await fetchAndVerifyProfile(userId, token);
       if (verified && verified.unauthorized) {
         redirectUnauthorizedToUpoint();
         return null;
@@ -186,33 +244,50 @@ window.XWAY_SESSION = (function () {
       return stored;
     }
 
-    redirectUnauthorizedToUpoint();
     return null;
   }
 
-  async function loginWithEmailPassword(email, password) {
-    const res = await fetch(CFG.supabaseUrl + "/auth/v1/token?grant_type=password", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "apikey": CFG.supabasePublishableKey
-      },
-      body: JSON.stringify({ email: email, password: password })
-    });
-
-    if (!res.ok) {
-      throw new Error("Credenziali non valide o accesso non autorizzato.");
+  async function loginWithEmailPassword(identifier, password) {
+    if (!CFG.supabaseUrl || !CFG.supabasePublishableKey || CFG.supabasePublishableKey.indexOf("INSERISCI") !== -1) {
+      throw new Error("Configurazione Supabase mancante in js/config.js (supabasePublishableKey).");
     }
 
-    const authData = await res.json();
-    const token = authData.access_token;
-    const userId = authData.user && authData.user.id;
+    var emails = await resolveCandidateEmails(identifier);
+    var authData = null;
+    var lastStatus = 0;
+
+    for (var i = 0; i < emails.length; i++) {
+      var res = await fetch(CFG.supabaseUrl + "/auth/v1/token?grant_type=password", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "apikey": CFG.supabasePublishableKey
+        },
+        body: JSON.stringify({ email: emails[i], password: password })
+      });
+      lastStatus = res.status;
+      if (res.ok) {
+        authData = await res.json();
+        break;
+      }
+    }
+
+    if (!authData) {
+      throw new Error("Login rifiutato da Supabase (HTTP " + lastStatus + "). Verifica username/email e password.");
+    }
+
+    var token = authData.access_token;
+    var userId = authData.user && authData.user.id;
     if (!token || !userId) throw new Error("Token Supabase non ricevuto.");
 
-    const verified = await fetchAndVerifyProfile(userId, token);
-    if (!verified || verified.unauthorized) {
+    var verified = await fetchAndVerifyProfile(userId, token);
+    if (!verified) {
       clearSession();
-      throw new Error("Accesso riservato al reparto Radiologia o a utenti con deroga autorizzata.");
+      throw new Error("Profilo utente non trovato su SupaUpoint (verifica colonna xway_deroga).");
+    }
+    if (verified.unauthorized) {
+      clearSession();
+      throw new Error("Accesso negato: utente non in Radiologia e senza xway_deroga = true.");
     }
 
     saveSession(verified);
