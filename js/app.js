@@ -1,4 +1,6 @@
 (function () {
+  window.__xwayAppBooted = true;
+
   const THEME_STORAGE_KEY = "xway_theme_v1";
 
   const FALLBACK_CATALOG = {
@@ -241,7 +243,6 @@
 
     els.activeProtocolBadge.textContent = selection.module.version;
 
-    // Pillola MdC: visibile per TC e RMN (o sempre cliccabile su esami contrastografici)
     if (els.mdcToggleBtn) {
       const showMdc = selection.modality === "TC" || selection.modality === "RMN" || Boolean(selection.district.hasContrast);
       els.mdcToggleBtn.style.display = showMdc ? "inline-flex" : "none";
