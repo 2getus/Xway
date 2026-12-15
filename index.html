@@ -6,14 +6,14 @@
   <title>XWAY — Refertazione Radiologica Veloce</title>
   <link rel="stylesheet" href="css/darkroom.css" />
 </head>
-<body>
+<body data-theme="blackboard">
   <!-- MODALE LOGIN FALLBACK (se aperto senza SSO Upoint) -->
   <div class="login-overlay" id="loginOverlay">
     <form class="login-card" id="loginForm">
       <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;">
         <svg width="28" height="28" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-          <path d="M5 4L27 28" stroke="#f2f0eb" stroke-width="3.4" stroke-linecap="round"/>
-          <path d="M27 4L5 28" stroke="#f2f0eb" stroke-width="3.4" stroke-linecap="round"/>
+          <path d="M5 4L27 28" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/>
+          <path d="M27 4L5 28" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/>
           <line x1="16" y1="19.5" x2="16" y2="22.5" stroke="#f59e0b" stroke-width="2.4" stroke-linecap="round"/>
           <line x1="16" y1="25.5" x2="16" y2="28.5" stroke="#f59e0b" stroke-width="2.4" stroke-linecap="round"/>
         </svg>
@@ -28,7 +28,7 @@
         <label for="loginPassword">Password</label>
         <input id="loginPassword" type="password" required />
       </div>
-      <div id="loginError" style="color:#fca5a5;font-size:12px;margin-bottom:10px;"></div>
+      <div id="loginError" style="color:#ef4444;font-size:12px;margin-bottom:10px;"></div>
       <button type="submit" class="btn-primary-amber" style="width:100%;">Entra in XWAY</button>
     </form>
   </div>
@@ -49,8 +49,8 @@
 
       <div class="xway-brand" title="XWAY Radiology">
         <svg width="24" height="24" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-          <path d="M5 4L27 28" stroke="#f2f0eb" stroke-width="3.4" stroke-linecap="round"/>
-          <path d="M27 4L5 28" stroke="#f2f0eb" stroke-width="3.4" stroke-linecap="round"/>
+          <path d="M5 4L27 28" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/>
+          <path d="M27 4L5 28" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/>
           <line x1="16" y1="19.5" x2="16" y2="22.5" stroke="#f59e0b" stroke-width="2.4" stroke-linecap="round"/>
           <line x1="16" y1="25.5" x2="16" y2="28.5" stroke="#f59e0b" stroke-width="2.4" stroke-linecap="round"/>
         </svg>
@@ -101,6 +101,13 @@
     <div class="topbar-right">
       <button type="button" class="mdc-pill-btn" id="mdcToggleBtn" title="Calcolatore locale volume MdC, flussi e fasi">💧 MdC</button>
       <span class="protocol-badge" id="activeProtocolBadge">ACR PI-RADS v2.1</span>
+      <button
+        type="button"
+        class="theme-toggle-btn"
+        id="themeToggleBtn"
+        title="Passa a modalità Giorno (chiara)"
+        aria-label="Cambia tema Giorno / Lavagna"
+      ></button>
     </div>
   </header>
 
