@@ -1,5 +1,6 @@
 window.XWAY_GEMINI = (function () {
   const CFG = window.XWAY_CONFIG || {};
+  const NL = String.fromCharCode(10);
 
   function parseJsonSafe(rawText) {
     const cleaned = String(rawText || "")
@@ -64,7 +65,7 @@ window.XWAY_GEMINI = (function () {
       "",
       "TESTO REFERTO PRECEDENTE:",
       cleanPriorText
-    ].join("\n");
+    ].join(NL);
 
     const parsed = await callProxy(prompt);
     const targets = Array.isArray(parsed.targets) ? parsed.targets : [];
@@ -92,19 +93,19 @@ window.XWAY_GEMINI = (function () {
     const currentReport = p.currentReport || { tecnica: "", reperti: "", conclusioni: "" };
     const supplementalChoices = p.supplementalChoices || {};
 
-    const rulesBlock = (modObj.promptRules || []).join("\n");
+    const rulesBlock = (modObj.promptRules || []).join(NL);
     const reqParamsBlock = (modObj.requiredParameters || [])
       .map(function (rp) {
         return "- " + rp.key + " (" + rp.label + ") | opzioni rapide: " + (rp.quickChoices || []).join(", ");
       })
-      .join("\n");
+      .join(NL);
 
     const targetsBlock = targets.length
       ? targets
           .map(function (t) {
             return "- [" + t.id + "] " + t.label + " (stato attuale: " + t.status + ")";
           })
-          .join("\n")
+          .join(NL)
       : "Nessun referto precedente caricato.";
 
     const choicesBlock = Object.keys(supplementalChoices).length
@@ -177,7 +178,7 @@ window.XWAY_GEMINI = (function () {
       '    { "id": "t1", "status": "resolved", "resolutionNote": "Sintesi breve" }',
       "  ]",
       "}"
-    ].join("\n");
+    ].join(NL);
 
     return await callProxy(prompt);
   }
