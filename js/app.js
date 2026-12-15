@@ -108,7 +108,6 @@
     }
   }
 
-  // --- 1. TEMA GIORNO / LAVAGNA (SCURO) ---
   const SUN_SVG =
     '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">' +
     '<circle cx="12" cy="12" r="5"/>' +
@@ -162,7 +161,6 @@
     });
   }
 
-  // --- 2. RESOLVER SICURO METODICA + DISTRETTO (con fallback integrato) ---
   function safeGetDistricts(modKey) {
     if (window.XWAY_RADS_CATALOG && typeof window.XWAY_RADS_CATALOG.getDistrictsForModality === "function") {
       const list = window.XWAY_RADS_CATALOG.getDistrictsForModality(modKey);
@@ -275,7 +273,6 @@
     });
   });
 
-  // --- 3. TOOL OPZIONALE "💧 MdC & FASI" (100% LOCALE) ---
   function toggleContrastDrawer(forceState) {
     state.contrastOpen = typeof forceState === "boolean" ? forceState : !state.contrastOpen;
     if (els.mdcDrawer) els.mdcDrawer.classList.toggle("is-open", state.contrastOpen);
@@ -308,7 +305,7 @@
       const isRm = state.selection.modality === "RMN";
       const vol = isRm ? Math.min(Math.round(w * 0.2), 20) : Math.min(Math.round(w * 1.3), 130);
       els.mdcVolumeOut.textContent = vol + " ml";
-      els.mdcFlowOut.textContent = isRm ? "2.0–2.5 ml/s" : "3.5–4.0 ml/s";
+      els.mdcFlowOut.textContent = isRm ? "2.0-2.5 ml/s" : "3.5-4.0 ml/s";
       els.mdcPhasesOut.textContent = isRm ? "T1 FS dinamica + tardiva" : "Basale + Arteriosa + Portale + Tardiva";
       els.mdcInsertBtn.setAttribute(
         "data-tecnica-preview",
@@ -342,7 +339,6 @@
     });
   }
 
-  // --- 4. PRECEDENTI & CHECKLIST ---
   async function handlePriorFile(file) {
     if (!file) return;
     setStatus("Lettura e anonimizzazione locale del precedente in corso...", false);
@@ -517,7 +513,6 @@
     });
   }
 
-  // --- 5. CONTROLLO PII & STRUTTURAZIONE AI ---
   function checkLivePiiWarning() {
     if (!window.XWAY_PRIVACY) return;
     const check = window.XWAY_PRIVACY.detectPotentialPii(els.dictationInput.value);
@@ -659,7 +654,6 @@
     });
   }
 
-  // --- 6. CHIUSURA LAMPO "CONFERMA E COPIA PER RIS [Ctrl+Invio]" ---
   function buildCleanRisPlainText() {
     const tec = stripMarkdown(els.reportTecnica.value).trim();
     const rep = stripMarkdown(els.reportReperti.value).trim();
@@ -689,7 +683,7 @@
       temp.remove();
     }
 
-    showToast("✓ Copiato negli appunti RIS — Schermata azzerata per il prossimo esame");
+    showToast("Copiato negli appunti RIS — Schermata azzerata per il prossimo esame");
     resetWorkspaceForNextExam();
   }
 
@@ -720,7 +714,7 @@
       if (window.XWAY_SESSION && typeof window.XWAY_SESSION.goBackToUpoint === "function") {
         window.XWAY_SESSION.goBackToUpoint();
       } else {
-        window.location.href = "https://upoint-alpha.vercel.app/";
+        window.location.href = "[https://upoint-alpha.vercel.app/](https://upoint-alpha.vercel.app/)";
       }
     });
   }
@@ -786,7 +780,6 @@
     }, 2600);
   }
 
-  // --- 7. AVVIO IMMEDIATO UI ---
   initTheme();
   applySelection(safeResolveInitialFromUrl(), false);
 
