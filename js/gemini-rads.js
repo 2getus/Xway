@@ -45,15 +45,14 @@ window.XWAY_GEMINI = (function () {
     return parseJsonSafe(candidateText);
   }
 
-  // 1. Estrae data esame e target clinici obbligatori dal referto precedente già anonimizzato
   async function extractPriorTargets(cleanPriorText, fallbackDate, selection) {
     const modLabel = selection ? selection.modality + " " + selection.district.label : "Radiologia";
     const prompt = [
       "Sei un assistente di estrazione strutturata per la refertazione radiologica.",
-      "Analizza il seguente referto radiologico precedente (già anonimizzato) relativo a: " + modLabel + ".",
+      "Analizza il seguente referto radiologico precedente (gia anonimizzato) relativo a: " + modLabel + ".",
       "Estrai ESCLUSIVAMENTE:",
       "1) La data dell'esame precedente (se non trovata nel testo, usa '" + (fallbackDate || "data non specificata") + "').",
-      "2) L'elenco dei reperti patologici o dubbi rilevanti che il radiologo DEVE rivalutare nel controllo odierno (ignora i reperti normali come 'fegato nei limiti'). Se l'esame precedente era completamente negativo, restituisci un solo target: 'Conferma negatività quadro precedente'.",
+      "2) L'elenco dei reperti patologici o dubbi rilevanti che il radiologo DEVE rivalutare nel controllo odierno (ignora i reperti normali come 'fegato nei limiti'). Se l'esame precedente era completamente negativo, restituisci un solo target: 'Conferma negativita quadro precedente'.",
       "",
       "Rispondi SOLO con questo JSON valido:",
       "{",
@@ -75,14 +74,13 @@ window.XWAY_GEMINI = (function () {
         return {
           id: t.id || "t" + (idx + 1),
           label: String(t.label || "Reperto precedente #" + (idx + 1)).trim(),
-          status: "pending", // "pending" | "resolved" | "not_evaluable"
+          status: "pending",
           note: ""
         };
       })
     };
   }
 
-  // 2. Genera/aggiorna il referto strutturato, verifica i target del precedente e calcola/blocca lo score ACR
   async function generateStructuredReport(params) {
     const p = params || {};
     const selection = p.selection;
@@ -116,10 +114,10 @@ window.XWAY_GEMINI = (function () {
     const prompt = [
       "Sei XWAY, un assistente di refertazione radiologica clinica ad altissima precisione.",
       "RUOLO E VINCOLI MEDICO-LEGALI:",
-      "- Non sei un dispositivo diagnostico autonomo: ogni classificazione è una 'Proposta ACR' subordinata alla validazione del medico.",
+      "- Non sei un dispositivo diagnostico autonomo: ogni classificazione e una 'Proposta ACR' subordinata alla validazione del medico.",
       "- DIVIETO ASSOLUTO DI ALLUCINAZIONE: non inventare mai misure, punteggi, fasi vascolari o reperti non dichiarati dal medico.",
-      "- TRADUZIONE DIPLOMATICA E DEONTOLOGICA: se il medico detta espressioni colloquiali, gergali o critiche dure verso il referto precedente (es. 'quel nodulo è una cazzata, era un'ansa', 'solita area di risparmio steatosico'), riformula in prosa radiologica formale, elegante, non conflittuale e medico-legalmente ineccepibile (es. 'Non si conferma la formazione nodulare segnalata al precedente controllo del " + (priorDate || "[data]") + "; il reperto appare riferibile a fisiologica ansa intestinale / area focale di risparmio steatosico'). Cita sempre la data del precedente quando lo confronti.",
-      "- RIORGANIZZAZIONE DISCORSO SPARS0: il medico detta in ordine casuale e sintetico; distribuisci ogni dato nella corretta sezione anatomica del template.",
+      "- TRADUZIONE DIPLOMATICA E DEONTOLOGICA: se il medico detta espressioni colloquiali, gergali o critiche dure verso il referto precedente, riformula in prosa radiologica formale, elegante, non conflittuale e medico-legalmente ineccepibile citando sempre la data esatta del precedente (" + (priorDate || "[data]") + ").",
+      "- RIORGANIZZAZIONE DISCORSO SPARSO: distribuisci ogni dato nella corretta sezione anatomica del template.",
       "",
       "ESAME ATTIVO: " + selection.modality + " - " + selection.district.label + " (" + modObj.version + ")",
       "IS_RADS: " + (modObj.isRads ? "true" : "false"),
@@ -149,14 +147,14 @@ window.XWAY_GEMINI = (function () {
       "",
       "ISTRUZIONI SUI TARGET DEL PRECEDENTE:",
       "- Per ogni target nella lista, valuta se la dettatura del medico lo ha affrontato.",
-      "- Se il medico ne ha parlato (anche indirettamente o smentendolo), imposta status = 'resolved' e scrivi in resolutionNote come è stato risolto.",
-      "- Se il medico dichiara esplicitamente che non è valutabile (es. esame eseguito senza mdc), imposta status = 'not_evaluable'.",
+      "- Se il medico ne ha parlato (anche indirettamente o smentendolo), imposta status = 'resolved' e scrivi in resolutionNote come e stato risolto.",
+      "- Se il medico dichiara esplicitamente che non e valutabile (es. esame eseguito senza mdc), imposta status = 'not_evaluable'.",
       "- Altrimenti lascia status = 'pending'.",
       "",
       "ISTRUZIONI SUL CALCOLO ACR RADS (solo se IS_RADS = true):",
-      "- Se nella dettatura NON è descritta alcuna lesione focale sospetta e il quadro è normale/benigno tipico, calcola pure lo score negativo/benigno (es. PI-RADS 1/2, BI-RADS 1/2, Lung-RADS 1/2, C-RADS C1).",
-      "- Se invece è descritta una lesione focale ma manca un parametro obbligatorio per applicare le regole ACR (es. manca DCE per PI-RADS 3 in PZ, manca washout per LI-RADS, manca dimensione in mm), imposta scoreCalculable = false, proposedScore = 'Non calcolabile — dato mancante' e inserisci i dati mancanti in missingParameters con quickChoices cliccabili.",
-      "- Estrai sempre in extractedParameters la scomposizione trasparente dei parametri rilevati (es. [{ label: 'Zona', value: 'PZ' }, { label: 'DWI', value: '4' }]).",
+      "- Se nella dettatura NON e descritta alcuna lesione focale sospetta e il quadro e normale/benigno tipico, calcola pure lo score negativo/benigno (es. PI-RADS 1/2, BI-RADS 1/2, Lung-RADS 1/2, C-RADS C1).",
+      "- Se invece e descritta una lesione focale ma manca un parametro obbligatorio per applicare le regole ACR, imposta scoreCalculable = false, proposedScore = 'Non calcolabile — dato mancante' e inserisci i dati mancanti in missingParameters con quickChoices cliccabili.",
+      "- Estrai sempre in extractedParameters la scomposizione trasparente dei parametri rilevati.",
       "",
       "FORMATO OUTPUT — RESTITUISCI SOLO QUESTO JSON VALIDO (zero markdown, zero backtick):",
       "{",
