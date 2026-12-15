@@ -95,7 +95,7 @@
   });
 
   els.backToUpointBtn.addEventListener("click", function () {
-    window.location.href = window.XWAY_SESSION.getReturnUrl();
+    window.XWAY_SESSION.goBackToUpoint();
   });
 
   // --- 2. NAVIGAZIONE A DUE LIVELLI (METODICA -> DISTRETTO) ---
@@ -317,8 +317,7 @@
       els.copyBlockHint.textContent =
         "Blocco sicurezza: " +
         unresolvedCount +
-        (unresolvedCount === 1 ? " target del precedente" : " target del precedente") +
-        " ancora da riscontrare prima di copiare nel RIS.";
+        " target del precedente ancora da riscontrare prima di copiare nel RIS.";
     } else {
       els.copyRisBtn.disabled = false;
       els.copyBlockHint.style.display = "none";
