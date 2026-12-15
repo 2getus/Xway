@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>XWAY — Refertazione Radiologica Veloce</title>
+  <link rel="stylesheet" href="css/darkroom.css" />
+</head>
+<body>
+  <!-- MODALE LOGIN FALLBACK (se aperto senza SSO Upoint) -->
+  <div class="login-overlay" id="loginOverlay">
+    <form class="login-card" id="loginForm">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;">
+        <svg width="28" height="28" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <path d="M7 5L25 23M25 5L7 23" stroke="#f59e0b" stroke-width="3.4" stroke-linecap="round"/>
+          <line x1="4" y1="28" x2="10" y2="28" stroke="#f2f0eb" stroke-width="2.4" stroke-linecap="round"/>
+          <line x1="13" y1="28" x2="19" y2="28" stroke="#f2f0eb" stroke-width="2.4" stroke-linecap="round"/>
+          <line x1="22" y1="28" x2="28" y2="28" stroke="#f2f0eb" stroke-width="2.4" stroke-linecap="round"/>
+        </svg>
+        <strong style="font-size:18px;letter-spacing:0.08em;">XWAY</strong>
+      </div>
+      <p style="font-size:13px;color:var(--text-soft);margin:0 0 14px;">Accedi con le tue credenziali Upoint per avviare la sala refertazione.</p>
+      <div class="mdc-field" style="margin-bottom:10px;">
+        <label for="loginEmail">Email istituzionale</label>
+        <input id="loginEmail" type="email" required placeholder="nome@ospedale.it" />
+      </div>
+      <div class="mdc-field" style="margin-bottom:14px;">
+        <label for="loginPassword">Password</label>
+        <input id="loginPassword" type="password" required />
+      </div>
+      <div id="loginError" style="color:#fca5a5;font-size:12px;margin-bottom:10px;"></div>
+      <button type="submit" class="btn-primary-amber" style="width:100%;">Entra in XWAY</button>
+    </form>
+  </div>
+
+  <!-- OVERLAY DRAG & DROP GLOBALE -->
+  <div class="global-drop-overlay" id="globalDropOverlay">
+    <div class="drop-box-frame">Rilascia qui il referto precedente (.PDF, .DOCX, .TXT) — Anonimizzazione locale automatica</div>
+  </div>
+
+  <!-- TOPBAR MINIMALISTA -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <button type="button" class="u-back-btn" id="backToUpointBtn" title="Torna a Upoint">U</button>
+      <div class="xway-brand" title="XWAY Radiology">
+        <svg width="24" height="24" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <path d="M7 5L25 23M25 5L7 23" stroke="#f59e0b" stroke-width="3.4" stroke-linecap="round"/>
+          <line x1="4" y1="28" x2="10" y2="28" stroke="#f2f0eb" stroke-width="2.4" stroke-linecap="round"/>
+          <line x1="13" y1="28" x2="19" y2="28" stroke="#f2f0eb" stroke-width="2.4" stroke-linecap="round"/>
+          <line x1="22" y1="28" x2="28" y2="28" stroke="#f2f0eb" stroke-width="2.4" stroke-linecap="round"/>
+        </svg>
+        <span>XWAY</span>
+      </div>
+    </div>
+
+    <!-- 4 METODICHE AL CENTRO -->
+    <nav class="modality-nav" aria-label="Metodica radiologica">
+      <!-- RX: Gabbia toracica -->
+      <button type="button" class="modality-btn" data-modality="RX">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 3v18M8 6c-3 1-4 4-3 7M16 6c3 1 4 4 3 7M7 11c-2 1-3 4-2 6M17 11c2 1 3 4 2 6"/>
+        </svg>
+        <span>RX</span>
+      </button>
+
+      <!-- TC: Anello gantry con lettino -->
+      <button type="button" class="modality-btn" data-modality="TC">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="11" r="7"/>
+          <circle cx="12" cy="11" r="3"/>
+          <path d="M3 20h18"/>
+        </svg>
+        <span>TC</span>
+      </button>
+
+      <!-- RMN: Calamita stilizzata a U con onde -->
+      <button type="button" class="modality-btn is-active" data-modality="RMN">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M6 4v8a6 6 0 0 0 12 0V4"/>
+          <path d="M4 7h4M16 7h4"/>
+        </svg>
+        <span>RMN</span>
+      </button>
+
+      <!-- ETG: Sonda ecografica convex -->
+      <button type="button" class="modality-btn" data-modality="ETG">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M9 3h6l2 7H7l2-7z"/>
+          <path d="M6 13c3.5 3 8.5 3 12 0"/>
+          <path d="M4 17c4.8 4 11.2 4 16 0"/>
+        </svg>
+        <span>ETG</span>
+      </button>
+    </nav>
+
+    <div class="topbar-right">
+      <button type="button" class="mdc-pill-btn" id="mdcToggleBtn" title="Calcolatore locale volume MdC, flussi e fasi">💧 MdC</button>
+      <span class="protocol-badge" id="activeProtocolBadge">ACR PI-RADS v2.1</span>
+    </div>
+  </header>
+
+  <!-- LIVELLO 2: SOTTO-BARRA DISTRETTI -->
+  <div class="district-subbar" id="districtBar"></div>
+
+  <!-- TOOL OPZIONALE MdC & FASI (100% LOCALE) -->
+  <section class="mdc-drawer" id="mdcDrawer" aria-label="Calcolo mezzo di contrasto">
+    <div class="mdc-grid">
+      <div class="mdc-field">
+        <label for="mdcWeight">Peso (kg)</label>
+        <input id="mdcWeight" type="number" min="20" max="250" value="75" />
+      </div>
+      <div class="mdc-field">
+        <label for="mdcCreatinine">Creatinina (mg/dL)</label>
+        <input id="mdcCreatinine" type="number" step="0.01" min="0.2" max="15" placeholder="Es. 0.95" />
+      </div>
+      <div class="mdc-field">
+        <label for="mdcAge">Età (anni)</label>
+        <input id="mdcAge" type="number" min="18" max="115" placeholder="Es. 68" />
+      </div>
+      <div class="mdc-field">
+        <label for="mdcSex">Sesso</label>
+        <select id="mdcSex">
+          <option value="M">M</option>
+          <option value="F">F</option>
+        </select>
+      </div>
+      <div class="mdc-field">
+        <label for="mdcDirectEgfr">oppure eGFR diretto</label>
+        <input id="mdcDirectEgfr" type="number" min="5" max="160" placeholder="ml/min" />
+      </div>
+      <div class="mdc-output-box">
+        <div>
+          <span class="mdc-renal-badge level-neutral" id="mdcRenalBadge">eGFR non inserito</span>
+          <div style="font-size:11.5px;color:var(--text-soft);margin-top:4px;" id="mdcRenalNote"></div>
+          <div style="font-size:12px;margin-top:4px;">
+            <strong>Volume:</strong> <span id="mdcVolumeOut">—</span> ·
+            <strong>Flusso:</strong> <span id="mdcFlowOut">—</span>
+          </div>
+          <div style="font-size:11.5px;color:var(--text-soft);margin-top:2px;">
+            <strong>Fasi:</strong> <span id="mdcPhasesOut">—</span>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="btn-primary-amber" id="mdcInsertBtn" style="padding:7px 12px;font-size:12px;">Inserisci in Tecnica</button>
+          <button type="button" class="btn-ghost" id="mdcCloseBtn" style="padding:7px 10px;font-size:12px;">Chiudi</button>
+        </div>
+      </div>
+    </div>
+    <div class="mdc-disclaimer">Suggerimento tecnico orientativo — da validare in base ad accesso venoso, concentrazione del mezzo di contrasto e protocollo locale.</div>
+  </section>
+
+  <!-- WORKSPACE 30% SINISTRA / 70% DESTRA -->
+  <main class="workspace">
+    <!-- COLONNA SINISTRA (30%) -->
+    <section class="col-left">
+      <div class="card-box">
+        <div class="card-header-row">
+          <span class="card-label">Dettatura / Appunti Rapidi</span>
+          <button type="button" class="mic-btn" id="micBtn" aria-pressed="false">
+            <span>🎙️</span>
+            <span data-mic-label>Detta [F9]</span>
+          </button>
+        </div>
+        <textarea
+          id="dictationInput"
+          class="dictation-textarea"
+          autofocus
+          placeholder="Detta col Philips/Dragon o scrivi qui a ruota libera (es. 'Nodulo 13 mm zona periferica posteriore sinistra, T2 4, DWI 4, DCE positivo, vescicole seminali libere')..."
+        ></textarea>
+        <div class="pii-banner" id="piiWarningBanner" style="display:none;">
+          <span id="piiWarningText"></span>
+        </div>
+        <div class="status-line" id="dictationStatus">Cursore attivo: pronto per dettino Philips/Dragon o tastiera.</div>
+        <div class="left-actions">
+          <button type="button" class="btn-primary-amber" id="structureBtn">⚡ Struttura Referto [Ctrl+Shift+Invio]</button>
+          <button type="button" class="btn-ghost" id="clearAllBtn" title="Azzera tutto">Reset</button>
+        </div>
+      </div>
+
+      <!-- REFERTO PRECEDENTE & CHECKLIST OBBLIGATORIA -->
+      <div class="card-box">
+        <div class="card-header-row">
+          <span class="card-label">Precedente & Target (Follow-up)</span>
+          <button type="button" class="mini-chip-btn" id="priorPasteToggleBtn">Incolla testo</button>
+        </div>
+        <div class="prior-dropzone" id="priorDropZone">
+          Trascina qui o clicca per caricare precedente (.PDF, .DOCX, .TXT)
+        </div>
+        <input type="file" id="priorFileInput" accept=".pdf,.docx,.txt,application/pdf,text/plain" style="display:none;" />
+        <div id="priorPasteAreaWrap" style="display:none;margin-top:8px;">
+          <textarea id="priorPasteInput" rows="3" class="dictation-textarea" style="min-height:74px;font-size:12.5px;" placeholder="Incolla qui il testo del referto precedente..."></textarea>
+          <button type="button" class="btn-primary-amber" id="priorAnalyzePasteBtn" style="margin-top:6px;padding:7px 12px;font-size:12px;width:100%;">Estrai target (anonimizzazione locale)</button>
+        </div>
+        <div class="prior-info-badge" id="priorInfoBadge" style="display:none;"></div>
+      </div>
+
+      <div class="card-box" id="targetsCard" style="display:none;">
+        <div class="card-header-row">
+          <span class="card-label" style="color:var(--accent-amber);">Target da riscontrare</span>
+        </div>
+        <div id="targetsList"></div>
+      </div>
+
+      <!-- SCHEDA TRASPARENTE ACR RADS -->
+      <div class="card-box" id="radsCard">
+        <div class="card-header-row">
+          <span class="card-label">Scomposizione Criteri</span>
+          <span style="font-family:monospace;font-size:11px;color:var(--text-soft);" id="radsVersionLabel">ACR PI-RADS v2.1</span>
+        </div>
+        <div class="rads-score-box is-neutral" id="radsScoreBox">In attesa dei reperti per calcolo proposta ACR</div>
+        <div class="rads-breakdown" id="radsBreakdownList"></div>
+        <div id="radsMissingChips"></div>
+      </div>
+    </section>
+
+    <!-- COLONNA DESTRA (70%): REFERTO EDITABILE -->
+    <section class="col-right">
+      <div class="report-section">
+        <label for="reportTecnica">Tecnica</label>
+        <textarea id="reportTecnica" class="report-textarea" rows="3"></textarea>
+      </div>
+
+      <div class="report-section" style="flex:1;">
+        <label for="reportReperti">Reperti</label>
+        <textarea id="reportReperti" class="report-textarea" rows="12" style="height:100%;min-height:240px;"></textarea>
+      </div>
+
+      <div class="report-section">
+        <label for="reportConclusioni">Conclusioni</label>
+        <textarea id="reportConclusioni" class="report-textarea" rows="4"></textarea>
+      </div>
+
+      <div class="report-footer">
+        <div class="copy-block-hint" id="copyBlockHint" style="display:none;"></div>
+        <button type="button" class="copy-ris-btn" id="copyRisBtn">Conferma e Copia per RIS [Ctrl+Invio]</button>
+      </div>
+    </section>
+  </main>
+
+  <div class="copy-toast" id="copyFlashToast"></div>
+
+  <!-- LIBRERIE OPEN-SOURCE LOCALI (zero dipendenze CDN) -->
+  <script src="lib/pdf.min.js"></script>
+  <script src="lib/mammoth.browser.min.js"></script>
+
+  <!-- MODULI XWAY -->
+  <script src="js/config.js"></script>
+  <script src="js/session.js"></script>
+  <script src="js/privacy-guard.js"></script>
+  <script src="js/prior-reader.js"></script>
+  <script src="js/dictation.js"></script>
+  <script src="js/contrast-helper.js"></script>
+
+  <!-- CATALOGO ACR RADS + TEMPLATE NON-RADS -->
+  <script src="rads/pirads.js"></script>
+  <script src="rads/lirads.js"></script>
+  <script src="rads/birads.js"></script>
+  <script src="rads/tirads.js"></script>
+  <script src="rads/orads.js"></script>
+  <script src="rads/bosniak.js"></script>
+  <script src="rads/lungrads.js"></script>
+  <script src="rads/crads.js"></script>
+  <script src="rads/general-ct.js"></script>
+  <script src="rads/general-mri.js"></script>
+  <script src="rads/general-us.js"></script>
+  <script src="rads/general-rx.js"></script>
+  <script src="rads/index.js"></script>
+
+  <script src="js/gemini-rads.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
