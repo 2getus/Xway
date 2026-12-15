@@ -2,6 +2,14 @@ window.XWAY_SESSION = (function () {
   const CFG = window.XWAY_CONFIG || {};
   const STORAGE_KEY = "xway_user_session_v1";
 
+  function isProfileAuthorized(profile) {
+    if (!profile) return false;
+    const dept = String(profile.reparto || profile.department_name || "").trim().toLowerCase();
+    const isRadiologia = dept === "radiologia";
+    const hasDeroga = profile.xway_deroga === true;
+    return isRadiologia || hasDeroga;
+  }
+
   function parseJwtPayload(token) {
     try {
       const parts = String(token || "").split(".");
@@ -68,6 +76,46 @@ window.XWAY_SESSION = (function () {
     } catch (e) {}
   }
 
+  function getReturnUrl() {
+    try {
+      const p = new URLSearchParams(window.location.search);
+      const back = p.get("u_back");
+      if (back && /^https?:\/\//i.test(back)) return back;
+    } catch (e) {}
+    return CFG.upointReturnUrl || "https://upoint-alpha.vercel.app/";
+  }
+
+  function redirectUnauthorizedToUpoint() {
+    clearSession();
+    window.location.replace(getReturnUrl());
+  }
+
+  async function fetchAndVerifyProfile(userId, token) {
+    const res = await fetch(
+      CFG.supabaseUrl +
+        "/rest/v1/profiles?id=eq." +
+        encodeURIComponent(userId) +
+        "&select=id,full_name,role,username,reparto,xway_deroga",
+      {
+        headers: {
+          "apikey": CFG.supabasePublishableKey,
+          "Authorization": "Bearer " + token
+        }
+      }
+    );
+
+    if (!res.ok) return null;
+    const rows = await res.json();
+    const profile = Array.isArray(rows) && rows[0] ? rows[0] : null;
+    if (!profile) return null;
+
+    if (!isProfileAuthorized(profile)) {
+      return { unauthorized: true };
+    }
+
+    return Object.assign({}, profile, { access_token: token });
+  }
+
   async function resolveSession() {
     const hashToken = extractHashToken();
     stripUrlTokensImmediately();
@@ -80,7 +128,7 @@ window.XWAY_SESSION = (function () {
 
     const token = hashToken || (stored && stored.access_token) || "";
     if (!token) {
-      return stored || null;
+      return null;
     }
 
     const claims = parseJwtPayload(token);
@@ -91,32 +139,29 @@ window.XWAY_SESSION = (function () {
     }
 
     const userId = claims && claims.sub ? claims.sub : (stored && stored.id) || "";
-    if (!userId) return null;
+    if (!userId) {
+      clearSession();
+      return null;
+    }
 
     try {
-      const res = await fetch(
-        CFG.supabaseUrl +
-          "/rest/v1/profiles?id=eq." +
-          encodeURIComponent(userId) +
-          "&select=id,full_name,role,username,department_id,can_xway",
-        {
-          headers: {
-            "apikey": CFG.supabasePublishableKey,
-            "Authorization": "Bearer " + token
-          }
-        }
-      );
-      if (res.ok) {
-        const rows = await res.json();
-        if (Array.isArray(rows) && rows[0]) {
-          const userObj = Object.assign({}, rows[0], { access_token: token });
-          saveSession(userObj);
-          return userObj;
-        }
+      const verified = await fetchAndVerifyProfile(userId, token);
+      if (verified && verified.unauthorized) {
+        redirectUnauthorizedToUpoint();
+        return null;
+      }
+      if (verified) {
+        saveSession(verified);
+        return verified;
       }
     } catch (e) {}
 
-    return stored;
+    if (stored && isProfileAuthorized(stored)) {
+      return stored;
+    }
+
+    redirectUnauthorizedToUpoint();
+    return null;
   }
 
   async function loginWithEmailPassword(email, password) {
@@ -138,39 +183,21 @@ window.XWAY_SESSION = (function () {
     const userId = authData.user && authData.user.id;
     if (!token || !userId) throw new Error("Token Supabase non ricevuto.");
 
-    const profRes = await fetch(
-      CFG.supabaseUrl +
-        "/rest/v1/profiles?id=eq." +
-        encodeURIComponent(userId) +
-        "&select=id,full_name,role,username,department_id,can_xway",
-      {
-        headers: {
-          "apikey": CFG.supabasePublishableKey,
-          "Authorization": "Bearer " + token
-        }
-      }
-    );
+    const verified = await fetchAndVerifyProfile(userId, token);
+    if (!verified || verified.unauthorized) {
+      clearSession();
+      throw new Error("Accesso riservato al reparto Radiologia o a utenti con deroga autorizzata.");
+    }
 
-    const rows = profRes.ok ? await profRes.json() : [];
-    const profile = rows && rows[0] ? rows[0] : { id: userId, full_name: email, role: "Medico" };
-    const userObj = Object.assign({}, profile, { access_token: token });
-    saveSession(userObj);
-    return userObj;
-  }
-
-  function getReturnUrl() {
-    try {
-      const p = new URLSearchParams(window.location.search);
-      const back = p.get("u_back");
-      if (back && /^https?:\/\//i.test(back)) return back;
-    } catch (e) {}
-    return CFG.upointReturnUrl || "https://upoint-alpha.vercel.app/";
+    saveSession(verified);
+    return verified;
   }
 
   return {
     resolveSession: resolveSession,
     loginWithEmailPassword: loginWithEmailPassword,
     clearSession: clearSession,
-    getReturnUrl: getReturnUrl
+    getReturnUrl: getReturnUrl,
+    isProfileAuthorized: isProfileAuthorized
   };
 })();
