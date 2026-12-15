@@ -1,9 +1,9 @@
 window.XWAY_GEMINI = (function () {
-  const CFG = window.XWAY_CONFIG || {};
-  const NL = String.fromCharCode(10);
+  var CFG = window.XWAY_CONFIG || {};
+  var NL = String.fromCharCode(10);
 
   function parseJsonSafe(rawText) {
-    const cleaned = String(rawText || "")
+    var cleaned = String(rawText || "")
       .replace(/^```json\s*/i, "")
       .replace(/^```\s*/i, "")
       .replace(/```$/i, "")
@@ -12,7 +12,7 @@ window.XWAY_GEMINI = (function () {
   }
 
   async function callProxy(promptText) {
-    const res = await fetch(CFG.geminiProxyUrl || "/api/gemini", {
+    var res = await fetch(CFG.geminiProxyUrl || "/api/gemini", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -29,8 +29,8 @@ window.XWAY_GEMINI = (function () {
       throw new Error("Errore proxy Gemini (" + res.status + "): " + (await res.text()));
     }
 
-    const data = await res.json();
-    const candidateText =
+    var data = await res.json();
+    var candidateText =
       data &&
       data.candidates &&
       data.candidates[0] &&
@@ -47,13 +47,13 @@ window.XWAY_GEMINI = (function () {
   }
 
   async function extractPriorTargets(cleanPriorText, fallbackDate, selection) {
-    const modLabel = selection ? selection.modality + " " + selection.district.label : "Radiologia";
-    const prompt = [
+    var modLabel = selection ? selection.modality + " " + selection.district.label : "Radiologia";
+    var prompt = [
       "Sei un assistente di estrazione strutturata per la refertazione radiologica.",
       "Analizza il seguente referto radiologico precedente (gia anonimizzato) relativo a: " + modLabel + ".",
       "Estrai ESCLUSIVAMENTE:",
       "1) La data dell'esame precedente (se non trovata nel testo, usa '" + (fallbackDate || "data non specificata") + "').",
-      "2) L'elenco dei reperti patologici o dubbi rilevanti che il radiologo DEVE rivalutare nel controllo odierno (ignora i reperti normali come 'fegato nei limiti'). Se l'esame precedente era completamente negativo, restituisci un solo target: 'Conferma negativita quadro precedente'.",
+      "2) L'elenco dei reperti patologici o dubbi rilevanti che il radiologo DEVE rivalutare nel controllo odierno. Se negativo, restituisci un solo target: 'Conferma negativita quadro precedente'.",
       "",
       "Rispondi SOLO con questo JSON valido:",
       "{",
@@ -67,8 +67,8 @@ window.XWAY_GEMINI = (function () {
       cleanPriorText
     ].join(NL);
 
-    const parsed = await callProxy(prompt);
-    const targets = Array.isArray(parsed.targets) ? parsed.targets : [];
+    var parsed = await callProxy(prompt);
+    var targets = Array.isArray(parsed.targets) ? parsed.targets : [];
     return {
       examDate: parsed.examDate || fallbackDate || "data non specificata",
       targets: targets.map(function (t, idx) {
@@ -83,24 +83,24 @@ window.XWAY_GEMINI = (function () {
   }
 
   async function generateStructuredReport(params) {
-    const p = params || {};
-    const selection = p.selection;
-    const modObj = selection.module;
-    const dictationText = String(p.dictationText || "").trim();
-    const priorText = String(p.priorText || "").trim();
-    const priorDate = String(p.priorDate || "").trim();
-    const targets = Array.isArray(p.targets) ? p.targets : [];
-    const currentReport = p.currentReport || { tecnica: "", reperti: "", conclusioni: "" };
-    const supplementalChoices = p.supplementalChoices || {};
+    var p = params || {};
+    var selection = p.selection;
+    var modObj = selection.module;
+    var dictationText = String(p.dictationText || "").trim();
+    var priorText = String(p.priorText || "").trim();
+    var priorDate = String(p.priorDate || "").trim();
+    var targets = Array.isArray(p.targets) ? p.targets : [];
+    var currentReport = p.currentReport || { tecnica: "", reperti: "", conclusioni: "" };
+    var supplementalChoices = p.supplementalChoices || {};
 
-    const rulesBlock = (modObj.promptRules || []).join(NL);
-    const reqParamsBlock = (modObj.requiredParameters || [])
+    var rulesBlock = (modObj.promptRules || []).join(NL);
+    var reqParamsBlock = (modObj.requiredParameters || [])
       .map(function (rp) {
         return "- " + rp.key + " (" + rp.label + ") | opzioni rapide: " + (rp.quickChoices || []).join(", ");
       })
       .join(NL);
 
-    const targetsBlock = targets.length
+    var targetsBlock = targets.length
       ? targets
           .map(function (t) {
             return "- [" + t.id + "] " + t.label + " (stato attuale: " + t.status + ")";
@@ -108,11 +108,11 @@ window.XWAY_GEMINI = (function () {
           .join(NL)
       : "Nessun referto precedente caricato.";
 
-    const choicesBlock = Object.keys(supplementalChoices).length
+    var choicesBlock = Object.keys(supplementalChoices).length
       ? JSON.stringify(supplementalChoices)
       : "Nessuna integrazione manuale.";
 
-    const prompt = [
+    var prompt = [
       "Sei XWAY, un assistente di refertazione radiologica clinica ad altissima precisione.",
       "RUOLO E VINCOLI MEDICO-LEGALI:",
       "- Non sei un dispositivo diagnostico autonomo: ogni classificazione e una 'Proposta ACR' subordinata alla validazione del medico.",
@@ -148,30 +148,29 @@ window.XWAY_GEMINI = (function () {
       "",
       "ISTRUZIONI SUI TARGET DEL PRECEDENTE:",
       "- Per ogni target nella lista, valuta se la dettatura del medico lo ha affrontato.",
-      "- Se il medico ne ha parlato (anche indirettamente o smentendolo), imposta status = 'resolved' e scrivi in resolutionNote come e stato risolto.",
-      "- Se il medico dichiara esplicitamente che non e valutabile (es. esame eseguito senza mdc), imposta status = 'not_evaluable'.",
+      "- Se il medico ne ha parlato, imposta status = 'resolved' e scrivi in resolutionNote come e stato risolto.",
+      "- Se il medico dichiara che non e valutabile (es. senza mdc), imposta status = 'not_evaluable'.",
       "- Altrimenti lascia status = 'pending'.",
       "",
       "ISTRUZIONI SUL CALCOLO ACR RADS (solo se IS_RADS = true):",
-      "- Se nella dettatura NON e descritta alcuna lesione focale sospetta e il quadro e normale/benigno tipico, calcola pure lo score negativo/benigno (es. PI-RADS 1/2, BI-RADS 1/2, Lung-RADS 1/2, C-RADS C1).",
-      "- Se invece e descritta una lesione focale ma manca un parametro obbligatorio per applicare le regole ACR, imposta scoreCalculable = false, proposedScore = 'Non calcolabile — dato mancante' e inserisci i dati mancanti in missingParameters con quickChoices cliccabili.",
-      "- Estrai sempre in extractedParameters la scomposizione trasparente dei parametri rilevati.",
+      "- Se non vi sono lesioni sospette, calcola lo score negativo/benigno (es. PI-RADS 1/2, BI-RADS 1/2, Lung-RADS 1/2, C-RADS C1).",
+      "- Se manca un parametro obbligatorio per applicare le regole ACR, imposta scoreCalculable = false, proposedScore = 'Non calcolabile - dato mancante' e inserisci i dati mancanti in missingParameters.",
       "",
-      "FORMATO OUTPUT — RESTITUISCI SOLO QUESTO JSON VALIDO (zero markdown, zero backtick):",
+      "FORMATO OUTPUT - RESTITUISCI SOLO QUESTO JSON VALIDO:",
       "{",
-      '  "tecnica": "Testo pulito della sezione Tecnica (plain text, zero asterischi o cancelletti)",',
-      '  "reperti": "Testo pulito e strutturato della sezione Reperti (plain text, zero Markdown)",',
-      '  "conclusioni": "Testo pulito della sezione Conclusioni (plain text, zero Markdown)",',
+      '  "tecnica": "Testo pulito della sezione Tecnica (plain text)",',
+      '  "reperti": "Testo pulito della sezione Reperti (plain text)",',
+      '  "conclusioni": "Testo pulito della sezione Conclusioni (plain text)",',
       '  "rads": {',
       '    "isRads": ' + (modObj.isRads ? "true" : "false") + ",",',
       '    "version": "' + modObj.version + '",',
       '    "scoreCalculable": true,',
-      '    "proposedScore": "Es. Proposta ACR PI-RADS 4 oppure Esame Standard",',
+      '    "proposedScore": "Proposta ACR oppure Esame Standard",',
       '    "extractedParameters": [',
       '      { "label": "Parametro", "value": "Valore" }',
       "    ],",
       '    "missingParameters": [',
-      '      { "key": "chiave", "prompt": "Manca DCE?", "choices": ["DCE Positivo (+)", "DCE Negativo (-)"] }',
+      '      { "key": "chiave", "prompt": "Dato mancante?", "choices": ["Opzione 1", "Opzione 2"] }',
       "    ]",
       "  },",
       '  "targetUpdates": [',
