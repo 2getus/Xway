@@ -10,7 +10,8 @@ window.XWAY_SESSION = (function () {
       profile.departments && profile.departments.name
         ? String(profile.departments.name).trim().toLowerCase()
         : "";
-    var isRadiologia = deptDirect === "radiologia" || deptJoined === "radiologia";
+    var isRadiologia =
+      deptDirect.indexOf("radiologia") !== -1 || deptJoined.indexOf("radiologia") !== -1;
     var hasDeroga = profile.xway_deroga === true;
     return isRadiologia || hasDeroga;
   }
@@ -99,7 +100,7 @@ window.XWAY_SESSION = (function () {
       var saved = sessionStorage.getItem(RETURN_URL_KEY);
       if (saved && /^https?:\/\//i.test(saved)) return saved;
     } catch (e) {}
-    return CFG.upointReturnUrl || "[https://upoint-alpha.vercel.app/](https://upoint-alpha.vercel.app/)";
+    return CFG.upointReturnUrl || "https://upoint-alpha.vercel.app/";
   }
 
   function goBackToUpoint() {
