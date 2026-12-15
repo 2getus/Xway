@@ -1,6 +1,7 @@
 window.XWAY_SESSION = (function () {
   const CFG = window.XWAY_CONFIG || {};
   const STORAGE_KEY = "xway_user_session_v1";
+  const RETURN_URL_KEY = "xway_upoint_return_url_v1";
 
   function isProfileAuthorized(profile) {
     if (!profile) return false;
@@ -38,6 +39,16 @@ window.XWAY_SESSION = (function () {
     } catch (e) {
       return "";
     }
+  }
+
+  function persistReturnUrlFromQuery() {
+    try {
+      const p = new URLSearchParams(window.location.search);
+      const back = p.get("u_back");
+      if (back && /^https?:\/\//i.test(back)) {
+        sessionStorage.setItem(RETURN_URL_KEY, back);
+      }
+    } catch (e) {}
   }
 
   function stripUrlTokensImmediately() {
@@ -81,8 +92,22 @@ window.XWAY_SESSION = (function () {
       const p = new URLSearchParams(window.location.search);
       const back = p.get("u_back");
       if (back && /^https?:\/\//i.test(back)) return back;
+      const saved = sessionStorage.getItem(RETURN_URL_KEY);
+      if (saved && /^https?:\/\//i.test(saved)) return saved;
     } catch (e) {}
     return CFG.upointReturnUrl || "https://upoint-alpha.vercel.app/";
+  }
+
+  function goBackToUpoint() {
+    const target = getReturnUrl();
+    // Se XWAY è stata aperta in una nuova scheda da Upoint, prova a chiuderla se possibile, altrimenti naviga a Upoint
+    if (window.opener && !window.opener.closed) {
+      try {
+        window.opener.focus();
+        window.close();
+      } catch (e) {}
+    }
+    window.location.href = target;
   }
 
   function redirectUnauthorizedToUpoint() {
@@ -117,6 +142,7 @@ window.XWAY_SESSION = (function () {
   }
 
   async function resolveSession() {
+    persistReturnUrlFromQuery();
     const hashToken = extractHashToken();
     stripUrlTokensImmediately();
 
@@ -198,6 +224,7 @@ window.XWAY_SESSION = (function () {
     loginWithEmailPassword: loginWithEmailPassword,
     clearSession: clearSession,
     getReturnUrl: getReturnUrl,
+    goBackToUpoint: goBackToUpoint,
     isProfileAuthorized: isProfileAuthorized
   };
 })();
