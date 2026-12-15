@@ -1,9 +1,12 @@
 (function () {
   window.__xwayAppBooted = true;
+  window.XWAY_APP_VERSION = "1.0.4";
 
-  const THEME_STORAGE_KEY = "xway_theme_v1";
+  var NL = String.fromCharCode(10);
+  var CR = String.fromCharCode(13);
+  var THEME_STORAGE_KEY = "xway_theme_v1";
 
-  const FALLBACK_CATALOG = {
+  var FALLBACK_CATALOG = {
     RMN: [
       { id: "prostata", label: "Prostata", badge: "PI-RADS v2.1", hasContrast: true },
       { id: "fegato_rm", label: "Fegato", badge: "LI-RADS", hasContrast: true },
@@ -32,7 +35,7 @@
     ]
   };
 
-  const state = {
+  var state = {
     user: null,
     theme: "blackboard",
     selection: null,
@@ -45,7 +48,7 @@
     contrastOpen: false
   };
 
-  const els = {
+  var els = {
     loginOverlay: document.getElementById("loginOverlay"),
     loginForm: document.getElementById("loginForm"),
     loginEmail: document.getElementById("loginEmail"),
@@ -108,7 +111,7 @@
     }
   }
 
-  const SUN_SVG =
+  var SUN_SVG =
     '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">' +
     '<circle cx="12" cy="12" r="5"/>' +
     '<line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>' +
@@ -117,13 +120,13 @@
     '<line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>' +
     "</svg>";
 
-  const MOON_SVG =
+  var MOON_SVG =
     '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">' +
     '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>' +
     "</svg>";
 
   function applyTheme(nextTheme) {
-    const validTheme = nextTheme === "day" ? "day" : "blackboard";
+    var validTheme = nextTheme === "day" ? "day" : "blackboard";
     state.theme = validTheme;
     document.body.setAttribute("data-theme", validTheme);
     try {
@@ -140,11 +143,11 @@
   }
 
   function initTheme() {
-    let initial = "blackboard";
+    var initial = "blackboard";
     try {
-      const p = new URLSearchParams(window.location.search);
-      const urlTheme = p.get("u_theme");
-      const saved = localStorage.getItem(THEME_STORAGE_KEY) || localStorage.getItem("upoint_theme");
+      var p = new URLSearchParams(window.location.search);
+      var urlTheme = p.get("u_theme");
+      var saved = localStorage.getItem(THEME_STORAGE_KEY) || localStorage.getItem("upoint_theme");
       if (urlTheme === "day" || urlTheme === "blackboard") {
         initial = urlTheme;
       } else if (saved === "day" || saved === "blackboard") {
@@ -163,7 +166,7 @@
 
   function safeGetDistricts(modKey) {
     if (window.XWAY_RADS_CATALOG && typeof window.XWAY_RADS_CATALOG.getDistrictsForModality === "function") {
-      const list = window.XWAY_RADS_CATALOG.getDistrictsForModality(modKey);
+      var list = window.XWAY_RADS_CATALOG.getDistrictsForModality(modKey);
       if (Array.isArray(list) && list.length) return list;
     }
     return FALLBACK_CATALOG[modKey] || FALLBACK_CATALOG.RMN;
@@ -172,14 +175,14 @@
   function safeResolveSelection(modKey, districtId) {
     if (window.XWAY_RADS_CATALOG && typeof window.XWAY_RADS_CATALOG.resolveSelection === "function") {
       try {
-        const res = window.XWAY_RADS_CATALOG.resolveSelection(modKey, districtId);
+        var res = window.XWAY_RADS_CATALOG.resolveSelection(modKey, districtId);
         if (res && res.district && res.module) return res;
       } catch (e) {}
     }
-    const cleanMod = FALLBACK_CATALOG[modKey] ? modKey : "RMN";
-    const list = FALLBACK_CATALOG[cleanMod];
-    const dist = list.find(function (d) { return d.id === districtId; }) || list[0];
-    const isRads = dist.badge !== "Standard";
+    var cleanMod = FALLBACK_CATALOG[modKey] ? modKey : "RMN";
+    var list = FALLBACK_CATALOG[cleanMod];
+    var dist = list.find(function (d) { return d.id === districtId; }) || list[0];
+    var isRads = dist.badge !== "Standard";
     return {
       modality: cleanMod,
       modalityName: cleanMod,
@@ -203,13 +206,13 @@
   function safeResolveInitialFromUrl() {
     if (window.XWAY_RADS_CATALOG && typeof window.XWAY_RADS_CATALOG.resolveFromUrlParams === "function") {
       try {
-        const res = window.XWAY_RADS_CATALOG.resolveFromUrlParams(window.location.search);
+        var res = window.XWAY_RADS_CATALOG.resolveFromUrlParams(window.location.search);
         if (res && res.district && res.module) return res;
       } catch (e) {}
     }
-    const params = new URLSearchParams(window.location.search);
-    const mod = String(params.get("mod") || "RMN").toUpperCase();
-    const dist = String(params.get("distretto") || "").toLowerCase();
+    var params = new URLSearchParams(window.location.search);
+    var mod = String(params.get("mod") || "RMN").toUpperCase();
+    var dist = String(params.get("distretto") || "").toLowerCase();
     return safeResolveSelection(mod, dist);
   }
 
@@ -218,21 +221,21 @@
     state.supplementalChoices = {};
 
     els.modalityButtons.forEach(function (btn) {
-      const isMatch = btn.getAttribute("data-modality") === selection.modality;
+      var isMatch = btn.getAttribute("data-modality") === selection.modality;
       btn.classList.toggle("is-active", isMatch);
     });
 
-    const districts = safeGetDistricts(selection.modality);
+    var districts = safeGetDistricts(selection.modality);
     els.districtBar.innerHTML = "";
     districts.forEach(function (dist) {
-      const pill = document.createElement("button");
+      var pill = document.createElement("button");
       pill.type = "button";
       pill.className = "district-pill" + (dist.id === selection.district.id ? " is-active" : "");
       pill.innerHTML =
         "<span>" + escapeHtml(dist.label) + "</span>" +
         '<span class="district-pill-tag">' + escapeHtml(dist.badge) + "</span>";
       pill.addEventListener("click", function () {
-        const nextSel = safeResolveSelection(selection.modality, dist.id);
+        var nextSel = safeResolveSelection(selection.modality, dist.id);
         applySelection(nextSel, false);
         safeFocusInput();
       });
@@ -242,7 +245,7 @@
     els.activeProtocolBadge.textContent = selection.module.version;
 
     if (els.mdcToggleBtn) {
-      const showMdc = selection.modality === "TC" || selection.modality === "RMN" || Boolean(selection.district.hasContrast);
+      var showMdc = selection.modality === "TC" || selection.modality === "RMN" || Boolean(selection.district.hasContrast);
       els.mdcToggleBtn.style.display = showMdc ? "inline-flex" : "none";
       if (!showMdc && state.contrastOpen) {
         toggleContrastDrawer(false);
@@ -252,7 +255,7 @@
     }
 
     if (!preserveUserText) {
-      const tpl = selection.module.defaultReportTemplate || { tecnica: "", reperti: "", conclusioni: "" };
+      var tpl = selection.module.defaultReportTemplate || { tecnica: "", reperti: "", conclusioni: "" };
       els.reportTecnica.value = tpl.tecnica || "";
       els.reportReperti.value = tpl.reperti || "";
       els.reportConclusioni.value = tpl.conclusioni || "";
@@ -263,10 +266,10 @@
 
   els.modalityButtons.forEach(function (btn) {
     btn.addEventListener("click", function () {
-      const mod = btn.getAttribute("data-modality");
-      const districts = safeGetDistricts(mod);
+      var mod = btn.getAttribute("data-modality");
+      var districts = safeGetDistricts(mod);
       if (districts.length) {
-        const nextSel = safeResolveSelection(mod, districts[0].id);
+        var nextSel = safeResolveSelection(mod, districts[0].id);
         applySelection(nextSel, false);
         safeFocusInput();
       }
@@ -283,7 +286,7 @@
   function recalculateContrast() {
     if (!state.selection) return;
     if (window.XWAY_CONTRAST && typeof window.XWAY_CONTRAST.computeProtocol === "function") {
-      const result = window.XWAY_CONTRAST.computeProtocol({
+      var result = window.XWAY_CONTRAST.computeProtocol({
         modality: state.selection.modality,
         district: state.selection.district.id,
         weightKg: els.mdcWeight.value,
@@ -301,9 +304,9 @@
       els.mdcPhasesOut.textContent = result.phases;
       els.mdcInsertBtn.setAttribute("data-tecnica-preview", result.tecnicaText);
     } else {
-      const w = Number(els.mdcWeight.value) || 75;
-      const isRm = state.selection.modality === "RMN";
-      const vol = isRm ? Math.min(Math.round(w * 0.2), 20) : Math.min(Math.round(w * 1.3), 130);
+      var w = Number(els.mdcWeight.value) || 75;
+      var isRm = state.selection.modality === "RMN";
+      var vol = isRm ? Math.min(Math.round(w * 0.2), 20) : Math.min(Math.round(w * 1.3), 130);
       els.mdcVolumeOut.textContent = vol + " ml";
       els.mdcFlowOut.textContent = isRm ? "2.0-2.5 ml/s" : "3.5-4.0 ml/s";
       els.mdcPhasesOut.textContent = isRm ? "T1 FS dinamica + tardiva" : "Basale + Arteriosa + Portale + Tardiva";
@@ -331,7 +334,7 @@
   });
   if (els.mdcInsertBtn) {
     els.mdcInsertBtn.addEventListener("click", function () {
-      const txt = els.mdcInsertBtn.getAttribute("data-tecnica-preview");
+      var txt = els.mdcInsertBtn.getAttribute("data-tecnica-preview");
       if (txt) {
         els.reportTecnica.value = txt;
         showToast("Tecnica con MdC inserita");
@@ -346,7 +349,7 @@
       if (!window.XWAY_PRIOR_READER) {
         throw new Error("Modulo lettura file non disponibile: usa 'Incolla testo'.");
       }
-      const res = await window.XWAY_PRIOR_READER.readAndAnonymizeFile(file);
+      var res = await window.XWAY_PRIOR_READER.readAndAnonymizeFile(file);
       await ingestAnonymizedPrior(res.cleanText, res.examDate, res.redactionsCount);
     } catch (err) {
       setStatus("Errore lettura precedente: " + err.message, false);
@@ -365,7 +368,7 @@
 
     setStatus("Estrazione target clinici da rivalutare dal precedente...", false);
     try {
-      const extracted = await window.XWAY_GEMINI.extractPriorTargets(
+      var extracted = await window.XWAY_GEMINI.extractPriorTargets(
         state.priorText,
         state.priorDate,
         state.selection
@@ -392,23 +395,23 @@
     els.targetsList.innerHTML = "";
 
     state.targets.forEach(function (t) {
-      const row = document.createElement("div");
+      var row = document.createElement("div");
       row.className = "target-item is-" + t.status;
 
-      const dot = document.createElement("span");
+      var dot = document.createElement("span");
       dot.className = "target-dot";
 
-      const body = document.createElement("div");
+      var body = document.createElement("div");
       body.className = "target-body";
       body.innerHTML =
         '<div class="target-title">' + escapeHtml(t.label) + "</div>" +
         (t.note ? '<div class="target-note">' + escapeHtml(t.note) + "</div>" : "");
 
-      const actions = document.createElement("div");
+      var actions = document.createElement("div");
       actions.className = "target-actions";
 
       if (t.status === "pending") {
-        const naBtn = document.createElement("button");
+        var naBtn = document.createElement("button");
         naBtn.type = "button";
         naBtn.className = "mini-chip-btn";
         naBtn.textContent = "Non valutabile (no MdC)";
@@ -420,7 +423,7 @@
         });
         actions.appendChild(naBtn);
       } else {
-        const resetBtn = document.createElement("button");
+        var resetBtn = document.createElement("button");
         resetBtn.type = "button";
         resetBtn.className = "mini-chip-btn";
         resetBtn.textContent = "Riapri";
@@ -441,7 +444,7 @@
   }
 
   function updateCopyButtonLock() {
-    const unresolvedCount = state.targets.filter(function (t) {
+    var unresolvedCount = state.targets.filter(function (t) {
       return t.status === "pending";
     }).length;
 
@@ -458,7 +461,7 @@
     }
   }
 
-  let dragCounter = 0;
+  var dragCounter = 0;
   window.addEventListener("dragenter", function (e) {
     e.preventDefault();
     dragCounter++;
@@ -476,7 +479,7 @@
     e.preventDefault();
     dragCounter = 0;
     els.globalDropOverlay.classList.remove("is-visible");
-    const files = e.dataTransfer && e.dataTransfer.files;
+    var files = e.dataTransfer && e.dataTransfer.files;
     if (files && files[0]) handlePriorFile(files[0]);
   });
 
@@ -495,16 +498,16 @@
   }
   if (els.priorPasteToggleBtn) {
     els.priorPasteToggleBtn.addEventListener("click", function () {
-      const isHidden = els.priorPasteAreaWrap.style.display === "none";
+      var isHidden = els.priorPasteAreaWrap.style.display === "none";
       els.priorPasteAreaWrap.style.display = isHidden ? "block" : "none";
       if (isHidden) els.priorPasteInput.focus();
     });
   }
   if (els.priorAnalyzePasteBtn) {
     els.priorAnalyzePasteBtn.addEventListener("click", async function () {
-      const raw = els.priorPasteInput.value.trim();
+      var raw = els.priorPasteInput.value.trim();
       if (!raw) return;
-      const anon = window.XWAY_PRIVACY
+      var anon = window.XWAY_PRIVACY
         ? window.XWAY_PRIVACY.anonymizeClinicalText(raw, { preserveExamDate: true })
         : { cleanText: raw, examDate: "", redactionsCount: 0 };
       els.priorPasteAreaWrap.style.display = "none";
@@ -515,7 +518,7 @@
 
   function checkLivePiiWarning() {
     if (!window.XWAY_PRIVACY) return;
-    const check = window.XWAY_PRIVACY.detectPotentialPii(els.dictationInput.value);
+    var check = window.XWAY_PRIVACY.detectPotentialPii(els.dictationInput.value);
     if (check.hasPii) {
       els.piiWarningBanner.style.display = "block";
       els.piiWarningText.textContent =
@@ -533,14 +536,14 @@
 
   async function runStructuring() {
     if (state.isGenerating) return;
-    const rawDictation = els.dictationInput.value.trim();
+    var rawDictation = els.dictationInput.value.trim();
     if (!rawDictation && !Object.keys(state.supplementalChoices).length) {
       setStatus("Detta o scrivi almeno un reperto nella casella a sinistra.", false);
       safeFocusInput();
       return;
     }
 
-    const anonDictation = window.XWAY_PRIVACY
+    var anonDictation = window.XWAY_PRIVACY
       ? window.XWAY_PRIVACY.anonymizeClinicalText(rawDictation, { preserveExamDate: false })
       : { cleanText: rawDictation };
 
@@ -549,7 +552,7 @@
     setStatus("Strutturazione referto e verifica criteri " + state.selection.module.version + "...", false);
 
     try {
-      const response = await window.XWAY_GEMINI.generateStructuredReport({
+      var response = await window.XWAY_GEMINI.generateStructuredReport({
         selection: state.selection,
         dictationText: anonDictation.cleanText,
         priorText: state.priorText,
@@ -569,7 +572,7 @@
 
       if (Array.isArray(response.targetUpdates)) {
         response.targetUpdates.forEach(function (upd) {
-          const found = state.targets.find(function (t) {
+          var found = state.targets.find(function (t) {
             return t.id === upd.id;
           });
           if (found && (upd.status === "resolved" || upd.status === "not_evaluable")) {
@@ -597,7 +600,7 @@
 
   function renderRadsCard(radsData) {
     state.radsState = radsData;
-    const modObj = state.selection && state.selection.module;
+    var modObj = state.selection && state.selection.module;
     if (!modObj || !modObj.isRads) {
       els.radsCard.style.display = "none";
       return;
@@ -614,13 +617,13 @@
       return;
     }
 
-    const isCalc = radsData.scoreCalculable !== false;
+    var isCalc = radsData.scoreCalculable !== false;
     els.radsScoreBox.className = "rads-score-box " + (isCalc ? "is-ready" : "is-missing");
-    els.radsScoreBox.textContent = radsData.proposedScore || (isCalc ? "Proposta ACR pronta" : "Score non calcolabile — dato mancante");
+    els.radsScoreBox.textContent = radsData.proposedScore || (isCalc ? "Proposta ACR pronta" : "Score non calcolabile - dato mancante");
 
     els.radsBreakdownList.innerHTML = "";
     (radsData.extractedParameters || []).forEach(function (param) {
-      const chip = document.createElement("span");
+      var chip = document.createElement("span");
       chip.className = "param-chip";
       chip.textContent = param.label + ": " + param.value;
       els.radsBreakdownList.appendChild(chip);
@@ -628,18 +631,18 @@
 
     els.radsMissingChips.innerHTML = "";
     (radsData.missingParameters || []).forEach(function (miss) {
-      const wrap = document.createElement("div");
+      var wrap = document.createElement("div");
       wrap.className = "missing-param-group";
 
-      const title = document.createElement("div");
+      var title = document.createElement("div");
       title.className = "missing-param-title";
       title.textContent = miss.prompt || ("Dato mancante: " + miss.key);
       wrap.appendChild(title);
 
-      const btnRow = document.createElement("div");
+      var btnRow = document.createElement("div");
       btnRow.className = "missing-param-choices";
       (miss.choices || []).forEach(function (choiceLabel) {
-        const cBtn = document.createElement("button");
+        var cBtn = document.createElement("button");
         cBtn.type = "button";
         cBtn.className = "amber-choice-chip";
         cBtn.textContent = choiceLabel;
@@ -655,27 +658,27 @@
   }
 
   function buildCleanRisPlainText() {
-    const tec = stripMarkdown(els.reportTecnica.value).trim();
-    const rep = stripMarkdown(els.reportReperti.value).trim();
-    const con = stripMarkdown(els.reportConclusioni.value).trim();
+    var tec = stripMarkdown(els.reportTecnica.value).trim();
+    var rep = stripMarkdown(els.reportReperti.value).trim();
+    var con = stripMarkdown(els.reportConclusioni.value).trim();
 
-    const blocks = [];
-    if (tec) blocks.push("TECNICA\n" + tec);
-    if (rep) blocks.push("REPERTI\n" + rep);
-    if (con) blocks.push("CONCLUSIONI\n" + con);
+    var blocks = [];
+    if (tec) blocks.push("TECNICA" + NL + tec);
+    if (rep) blocks.push("REPERTI" + NL + rep);
+    if (con) blocks.push("CONCLUSIONI" + NL + con);
 
-    return blocks.join("\n\n");
+    return blocks.join(NL + NL);
   }
 
   async function confirmAndCopyForRis() {
     if (els.copyRisBtn.disabled) return;
-    const plainText = buildCleanRisPlainText();
+    var plainText = buildCleanRisPlainText();
     if (!plainText) return;
 
     try {
       await navigator.clipboard.writeText(plainText);
     } catch (e) {
-      const temp = document.createElement("textarea");
+      var temp = document.createElement("textarea");
       temp.value = plainText;
       document.body.appendChild(temp);
       temp.select();
@@ -683,7 +686,7 @@
       temp.remove();
     }
 
-    showToast("Copiato negli appunti RIS — Schermata azzerata per il prossimo esame");
+    showToast("Copiato negli appunti RIS - Schermata azzerata per il prossimo esame");
     resetWorkspaceForNextExam();
   }
 
@@ -724,7 +727,7 @@
       e.preventDefault();
       els.loginError.textContent = "";
       try {
-        const user = await window.XWAY_SESSION.loginWithEmailPassword(
+        var user = await window.XWAY_SESSION.loginWithEmailPassword(
           els.loginEmail.value.trim(),
           els.loginPassword.value
         );
@@ -754,15 +757,16 @@
       .replace(/__(.*?)__/g, "$1")
       .replace(/^#+\s*/gm, "")
       .replace(/`/g, "")
-      .replace(/\r\n/g, "\n");
+      .split(CR + NL)
+      .join(NL);
   }
 
   function escapeHtml(str) {
     return String(str || "")
-      .replace(/&/g, "&")
-      .replace(/</g, "<")
-      .replace(/>/g, ">")
-      .replace(/"/g, """);
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
   }
 
   function setStatus(msg, isRec) {
