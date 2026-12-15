@@ -1,6 +1,35 @@
 (function () {
   const THEME_STORAGE_KEY = "xway_theme_v1";
 
+  const FALLBACK_CATALOG = {
+    RMN: [
+      { id: "prostata", label: "Prostata", badge: "PI-RADS v2.1", hasContrast: true },
+      { id: "fegato_rm", label: "Fegato", badge: "LI-RADS", hasContrast: true },
+      { id: "mammella_rm", label: "Mammella", badge: "BI-RADS", hasContrast: true },
+      { id: "rene_rm", label: "Rene", badge: "Bosniak 2019", hasContrast: true },
+      { id: "ovaio_rm", label: "Pelvi / Ovaio", badge: "O-RADS", hasContrast: true },
+      { id: "generale_rm", label: "Generale", badge: "Standard", hasContrast: true }
+    ],
+    TC: [
+      { id: "fegato", label: "Fegato", badge: "LI-RADS", hasContrast: true },
+      { id: "rene", label: "Rene", badge: "Bosniak 2019", hasContrast: true },
+      { id: "polmone", label: "Polmone", badge: "Lung-RADS", hasContrast: true },
+      { id: "colon", label: "Colon", badge: "C-RADS", hasContrast: true },
+      { id: "generale_tc", label: "Generale", badge: "Standard", hasContrast: true }
+    ],
+    ETG: [
+      { id: "tiroide", label: "Tiroide", badge: "TI-RADS", hasContrast: false },
+      { id: "mammella_us", label: "Mammella", badge: "BI-RADS US", hasContrast: false },
+      { id: "ovaio_us", label: "Ovaio / Annessi", badge: "O-RADS US", hasContrast: false },
+      { id: "addome_us", label: "Addome / Generale", badge: "Standard", hasContrast: false }
+    ],
+    RX: [
+      { id: "torace_rx", label: "Torace", badge: "Standard", hasContrast: false },
+      { id: "osteo_rx", label: "Osteoarticolare", badge: "Standard", hasContrast: false },
+      { id: "addome_rx", label: "Addome", badge: "Standard", hasContrast: false }
+    ]
+  };
+
   const state = {
     user: null,
     theme: "blackboard",
@@ -14,7 +43,6 @@
     contrastOpen: false
   };
 
-  // --- RIFERIMENTI DOM ---
   const els = {
     loginOverlay: document.getElementById("loginOverlay"),
     loginForm: document.getElementById("loginForm"),
@@ -70,7 +98,15 @@
     globalDropOverlay: document.getElementById("globalDropOverlay")
   };
 
-  // --- TEMA GIORNO / LAVAGNA (SCURO) ---
+  function safeFocusInput() {
+    if (window.XWAY_DICTATION && typeof window.XWAY_DICTATION.focusInputBox === "function") {
+      window.XWAY_DICTATION.focusInputBox();
+    } else if (els.dictationInput) {
+      els.dictationInput.focus();
+    }
+  }
+
+  // --- 1. TEMA GIORNO / LAVAGNA (SCURO) ---
   const SUN_SVG =
     '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">' +
     '<circle cx="12" cy="12" r="5"/>' +
@@ -120,43 +156,63 @@
   if (els.themeToggleBtn) {
     els.themeToggleBtn.addEventListener("click", function () {
       applyTheme(state.theme === "day" ? "blackboard" : "day");
-      window.XWAY_DICTATION.focusInputBox();
+      safeFocusInput();
     });
   }
 
-  // --- 1. AUTENTICAZIONE SSO SILENZIOSA CON UPOINT ---
-  async function bootstrapAuth() {
-    const user = await window.XWAY_SESSION.resolveSession();
-    if (!user) {
-      els.loginOverlay.classList.add("is-visible");
-      return;
+  // --- 2. RESOLVER SICURO METODICA + DISTRETTO (con fallback integrato) ---
+  function safeGetDistricts(modKey) {
+    if (window.XWAY_RADS_CATALOG && typeof window.XWAY_RADS_CATALOG.getDistrictsForModality === "function") {
+      const list = window.XWAY_RADS_CATALOG.getDistrictsForModality(modKey);
+      if (Array.isArray(list) && list.length) return list;
     }
-    state.user = user;
-    els.loginOverlay.classList.remove("is-visible");
-    window.XWAY_DICTATION.focusInputBox();
+    return FALLBACK_CATALOG[modKey] || FALLBACK_CATALOG.RMN;
   }
 
-  els.loginForm.addEventListener("submit", async function (e) {
-    e.preventDefault();
-    els.loginError.textContent = "";
-    try {
-      const user = await window.XWAY_SESSION.loginWithEmailPassword(
-        els.loginEmail.value.trim(),
-        els.loginPassword.value
-      );
-      state.user = user;
-      els.loginOverlay.classList.remove("is-visible");
-      window.XWAY_DICTATION.focusInputBox();
-    } catch (err) {
-      els.loginError.textContent = err.message;
+  function safeResolveSelection(modKey, districtId) {
+    if (window.XWAY_RADS_CATALOG && typeof window.XWAY_RADS_CATALOG.resolveSelection === "function") {
+      try {
+        const res = window.XWAY_RADS_CATALOG.resolveSelection(modKey, districtId);
+        if (res && res.district && res.module) return res;
+      } catch (e) {}
     }
-  });
+    const cleanMod = FALLBACK_CATALOG[modKey] ? modKey : "RMN";
+    const list = FALLBACK_CATALOG[cleanMod];
+    const dist = list.find(function (d) { return d.id === districtId; }) || list[0];
+    const isRads = dist.badge !== "Standard";
+    return {
+      modality: cleanMod,
+      modalityName: cleanMod,
+      district: dist,
+      module: {
+        id: dist.id,
+        version: isRads ? "ACR " + dist.badge : "Referto Strutturato " + cleanMod,
+        organLabel: dist.label,
+        isRads: isRads,
+        defaultReportTemplate: {
+          tecnica: "Esame " + cleanMod + " (" + dist.label + ") eseguito secondo protocollo diagnostico dedicato.",
+          reperti: "Descrizione analitica dei reperti osservati per distretti anatomici.",
+          conclusioni: "Sintesi diagnostica conclusiva."
+        },
+        requiredParameters: [],
+        promptRules: []
+      }
+    };
+  }
 
-  els.backToUpointBtn.addEventListener("click", function () {
-    window.XWAY_SESSION.goBackToUpoint();
-  });
+  function safeResolveInitialFromUrl() {
+    if (window.XWAY_RADS_CATALOG && typeof window.XWAY_RADS_CATALOG.resolveFromUrlParams === "function") {
+      try {
+        const res = window.XWAY_RADS_CATALOG.resolveFromUrlParams(window.location.search);
+        if (res && res.district && res.module) return res;
+      } catch (e) {}
+    }
+    const params = new URLSearchParams(window.location.search);
+    const mod = String(params.get("mod") || "RMN").toUpperCase();
+    const dist = String(params.get("distretto") || "").toLowerCase();
+    return safeResolveSelection(mod, dist);
+  }
 
-  // --- 2. NAVIGAZIONE A DUE LIVELLI (METODICA -> DISTRETTO) ---
   function applySelection(selection, preserveUserText) {
     state.selection = selection;
     state.supplementalChoices = {};
@@ -166,29 +222,30 @@
       btn.classList.toggle("is-active", isMatch);
     });
 
-    const districts = window.XWAY_RADS_CATALOG.getDistrictsForModality(selection.modality);
+    const districts = safeGetDistricts(selection.modality);
     els.districtBar.innerHTML = "";
     districts.forEach(function (dist) {
       const pill = document.createElement("button");
       pill.type = "button";
       pill.className = "district-pill" + (dist.id === selection.district.id ? " is-active" : "");
       pill.innerHTML =
-        '<span>' + escapeHtml(dist.label) + '</span>' +
+        "<span>" + escapeHtml(dist.label) + "</span>" +
         '<span class="district-pill-tag">' + escapeHtml(dist.badge) + "</span>";
       pill.addEventListener("click", function () {
-        const nextSel = window.XWAY_RADS_CATALOG.resolveSelection(selection.modality, dist.id);
+        const nextSel = safeResolveSelection(selection.modality, dist.id);
         applySelection(nextSel, false);
-        window.XWAY_DICTATION.focusInputBox();
+        safeFocusInput();
       });
       els.districtBar.appendChild(pill);
     });
 
     els.activeProtocolBadge.textContent = selection.module.version;
 
-    // Mostra la pillola MdC solo per TC e RMN
+    // Pillola MdC: visibile per TC e RMN (o sempre cliccabile su esami contrastografici)
     if (els.mdcToggleBtn) {
-      els.mdcToggleBtn.style.display = selection.district.hasContrast ? "inline-flex" : "none";
-      if (!selection.district.hasContrast && state.contrastOpen) {
+      const showMdc = selection.modality === "TC" || selection.modality === "RMN" || Boolean(selection.district.hasContrast);
+      els.mdcToggleBtn.style.display = showMdc ? "inline-flex" : "none";
+      if (!showMdc && state.contrastOpen) {
         toggleContrastDrawer(false);
       } else if (state.contrastOpen) {
         recalculateContrast();
@@ -208,11 +265,11 @@
   els.modalityButtons.forEach(function (btn) {
     btn.addEventListener("click", function () {
       const mod = btn.getAttribute("data-modality");
-      const districts = window.XWAY_RADS_CATALOG.getDistrictsForModality(mod);
+      const districts = safeGetDistricts(mod);
       if (districts.length) {
-        const nextSel = window.XWAY_RADS_CATALOG.resolveSelection(mod, districts[0].id);
+        const nextSel = safeResolveSelection(mod, districts[0].id);
         applySelection(nextSel, false);
-        window.XWAY_DICTATION.focusInputBox();
+        safeFocusInput();
       }
     });
   });
@@ -220,55 +277,78 @@
   // --- 3. TOOL OPZIONALE "💧 MdC & FASI" (100% LOCALE) ---
   function toggleContrastDrawer(forceState) {
     state.contrastOpen = typeof forceState === "boolean" ? forceState : !state.contrastOpen;
-    els.mdcDrawer.classList.toggle("is-open", state.contrastOpen);
-    els.mdcToggleBtn.classList.toggle("is-active", state.contrastOpen);
+    if (els.mdcDrawer) els.mdcDrawer.classList.toggle("is-open", state.contrastOpen);
+    if (els.mdcToggleBtn) els.mdcToggleBtn.classList.toggle("is-active", state.contrastOpen);
     if (state.contrastOpen) recalculateContrast();
   }
 
   function recalculateContrast() {
-    if (!state.selection || !window.XWAY_CONTRAST) return;
-    const result = window.XWAY_CONTRAST.computeProtocol({
-      modality: state.selection.modality,
-      district: state.selection.district.id,
-      weightKg: els.mdcWeight.value,
-      creatinine: els.mdcCreatinine.value,
-      age: els.mdcAge.value,
-      sex: els.mdcSex.value,
-      directEgfr: els.mdcDirectEgfr.value
-    });
+    if (!state.selection) return;
+    if (window.XWAY_CONTRAST && typeof window.XWAY_CONTRAST.computeProtocol === "function") {
+      const result = window.XWAY_CONTRAST.computeProtocol({
+        modality: state.selection.modality,
+        district: state.selection.district.id,
+        weightKg: els.mdcWeight.value,
+        creatinine: els.mdcCreatinine.value,
+        age: els.mdcAge.value,
+        sex: els.mdcSex.value,
+        directEgfr: els.mdcDirectEgfr.value
+      });
 
-    els.mdcRenalBadge.className = "mdc-renal-badge level-" + result.renal.level;
-    els.mdcRenalBadge.textContent = result.renal.badge;
-    els.mdcRenalNote.textContent = result.renal.note;
-    els.mdcVolumeOut.textContent = result.volumeMl + " ml";
-    els.mdcFlowOut.textContent = result.flowRate + " (" + result.cannula + ")";
-    els.mdcPhasesOut.textContent = result.phases;
-    els.mdcInsertBtn.setAttribute("data-tecnica-preview", result.tecnicaText);
+      els.mdcRenalBadge.className = "mdc-renal-badge level-" + result.renal.level;
+      els.mdcRenalBadge.textContent = result.renal.badge;
+      els.mdcRenalNote.textContent = result.renal.note;
+      els.mdcVolumeOut.textContent = result.volumeMl + " ml";
+      els.mdcFlowOut.textContent = result.flowRate + " (" + result.cannula + ")";
+      els.mdcPhasesOut.textContent = result.phases;
+      els.mdcInsertBtn.setAttribute("data-tecnica-preview", result.tecnicaText);
+    } else {
+      const w = Number(els.mdcWeight.value) || 75;
+      const isRm = state.selection.modality === "RMN";
+      const vol = isRm ? Math.min(Math.round(w * 0.2), 20) : Math.min(Math.round(w * 1.3), 130);
+      els.mdcVolumeOut.textContent = vol + " ml";
+      els.mdcFlowOut.textContent = isRm ? "2.0–2.5 ml/s" : "3.5–4.0 ml/s";
+      els.mdcPhasesOut.textContent = isRm ? "T1 FS dinamica + tardiva" : "Basale + Arteriosa + Portale + Tardiva";
+      els.mdcInsertBtn.setAttribute(
+        "data-tecnica-preview",
+        "Esame eseguito prima e dopo somministrazione e.v. di " + vol + " ml di mezzo di contrasto."
+      );
+    }
   }
 
-  els.mdcToggleBtn.addEventListener("click", function () {
-    toggleContrastDrawer();
-  });
-  els.mdcCloseBtn.addEventListener("click", function () {
-    toggleContrastDrawer(false);
-  });
+  if (els.mdcToggleBtn) {
+    els.mdcToggleBtn.addEventListener("click", function () {
+      toggleContrastDrawer();
+    });
+  }
+  if (els.mdcCloseBtn) {
+    els.mdcCloseBtn.addEventListener("click", function () {
+      toggleContrastDrawer(false);
+    });
+  }
   [els.mdcWeight, els.mdcCreatinine, els.mdcAge, els.mdcSex, els.mdcDirectEgfr].forEach(function (inp) {
+    if (!inp) return;
     inp.addEventListener("input", recalculateContrast);
     inp.addEventListener("change", recalculateContrast);
   });
-  els.mdcInsertBtn.addEventListener("click", function () {
-    const txt = els.mdcInsertBtn.getAttribute("data-tecnica-preview");
-    if (txt) {
-      els.reportTecnica.value = txt;
-      showToast("Tecnica con MdC inserita");
-    }
-  });
+  if (els.mdcInsertBtn) {
+    els.mdcInsertBtn.addEventListener("click", function () {
+      const txt = els.mdcInsertBtn.getAttribute("data-tecnica-preview");
+      if (txt) {
+        els.reportTecnica.value = txt;
+        showToast("Tecnica con MdC inserita");
+      }
+    });
+  }
 
-  // --- 4. PRECEDENTI (DRAG & DROP / FILE / INCOLLA) + ANONIMIZZAZIONE + CHECKLIST ---
+  // --- 4. PRECEDENTI & CHECKLIST ---
   async function handlePriorFile(file) {
     if (!file) return;
     setStatus("Lettura e anonimizzazione locale del precedente in corso...", false);
     try {
+      if (!window.XWAY_PRIOR_READER) {
+        throw new Error("Modulo lettura file non disponibile: usa 'Incolla testo'.");
+      }
       const res = await window.XWAY_PRIOR_READER.readAndAnonymizeFile(file);
       await ingestAnonymizedPrior(res.cleanText, res.examDate, res.redactionsCount);
     } catch (err) {
@@ -298,7 +378,7 @@
       renderTargetsChecklist();
       updateCopyButtonLock();
       setStatus("Checklist del precedente pronta (" + state.targets.length + " target da riscontrare).", false);
-      window.XWAY_DICTATION.focusInputBox();
+      safeFocusInput();
     } catch (err) {
       setStatus("Errore analisi precedente: " + err.message, false);
     }
@@ -335,7 +415,6 @@
         naBtn.type = "button";
         naBtn.className = "mini-chip-btn";
         naBtn.textContent = "Non valutabile (no MdC)";
-        naBtn.title = "Segna come non valutabile nell'esame odierno";
         naBtn.addEventListener("click", function () {
           t.status = "not_evaluable";
           t.note = "Non valutabile (esame eseguito senza MdC / tecnica diversa)";
@@ -382,7 +461,6 @@
     }
   }
 
-  // Drag & drop su tutta la finestra
   let dragCounter = 0;
   window.addEventListener("dragenter", function (e) {
     e.preventDefault();
@@ -405,33 +483,42 @@
     if (files && files[0]) handlePriorFile(files[0]);
   });
 
-  els.priorDropZone.addEventListener("click", function () {
-    els.priorFileInput.click();
-  });
-  els.priorFileInput.addEventListener("change", function () {
-    if (els.priorFileInput.files && els.priorFileInput.files[0]) {
-      handlePriorFile(els.priorFileInput.files[0]);
-      els.priorFileInput.value = "";
-    }
-  });
+  if (els.priorDropZone) {
+    els.priorDropZone.addEventListener("click", function () {
+      els.priorFileInput.click();
+    });
+  }
+  if (els.priorFileInput) {
+    els.priorFileInput.addEventListener("change", function () {
+      if (els.priorFileInput.files && els.priorFileInput.files[0]) {
+        handlePriorFile(els.priorFileInput.files[0]);
+        els.priorFileInput.value = "";
+      }
+    });
+  }
+  if (els.priorPasteToggleBtn) {
+    els.priorPasteToggleBtn.addEventListener("click", function () {
+      const isHidden = els.priorPasteAreaWrap.style.display === "none";
+      els.priorPasteAreaWrap.style.display = isHidden ? "block" : "none";
+      if (isHidden) els.priorPasteInput.focus();
+    });
+  }
+  if (els.priorAnalyzePasteBtn) {
+    els.priorAnalyzePasteBtn.addEventListener("click", async function () {
+      const raw = els.priorPasteInput.value.trim();
+      if (!raw) return;
+      const anon = window.XWAY_PRIVACY
+        ? window.XWAY_PRIVACY.anonymizeClinicalText(raw, { preserveExamDate: true })
+        : { cleanText: raw, examDate: "", redactionsCount: 0 };
+      els.priorPasteAreaWrap.style.display = "none";
+      els.priorPasteInput.value = "";
+      await ingestAnonymizedPrior(anon.cleanText, anon.examDate, anon.redactionsCount);
+    });
+  }
 
-  els.priorPasteToggleBtn.addEventListener("click", function () {
-    const isHidden = els.priorPasteAreaWrap.style.display === "none";
-    els.priorPasteAreaWrap.style.display = isHidden ? "block" : "none";
-    if (isHidden) els.priorPasteInput.focus();
-  });
-
-  els.priorAnalyzePasteBtn.addEventListener("click", async function () {
-    const raw = els.priorPasteInput.value.trim();
-    if (!raw) return;
-    const anon = window.XWAY_PRIVACY.anonymizeClinicalText(raw, { preserveExamDate: true });
-    els.priorPasteAreaWrap.style.display = "none";
-    els.priorPasteInput.value = "";
-    await ingestAnonymizedPrior(anon.cleanText, anon.examDate, anon.redactionsCount);
-  });
-
-  // --- 5. CONTROLLO PII IN TEMPO REALE + STRUTTURAZIONE AI ---
+  // --- 5. CONTROLLO PII & STRUTTURAZIONE AI ---
   function checkLivePiiWarning() {
+    if (!window.XWAY_PRIVACY) return;
     const check = window.XWAY_PRIVACY.detectPotentialPii(els.dictationInput.value);
     if (check.hasPii) {
       els.piiWarningBanner.style.display = "block";
@@ -444,18 +531,23 @@
     }
   }
 
-  els.dictationInput.addEventListener("input", checkLivePiiWarning);
+  if (els.dictationInput) {
+    els.dictationInput.addEventListener("input", checkLivePiiWarning);
+  }
 
   async function runStructuring() {
     if (state.isGenerating) return;
     const rawDictation = els.dictationInput.value.trim();
     if (!rawDictation && !Object.keys(state.supplementalChoices).length) {
       setStatus("Detta o scrivi almeno un reperto nella casella a sinistra.", false);
-      window.XWAY_DICTATION.focusInputBox();
+      safeFocusInput();
       return;
     }
 
-    const anonDictation = window.XWAY_PRIVACY.anonymizeClinicalText(rawDictation, { preserveExamDate: false });
+    const anonDictation = window.XWAY_PRIVACY
+      ? window.XWAY_PRIVACY.anonymizeClinicalText(rawDictation, { preserveExamDate: false })
+      : { cleanText: rawDictation };
+
     state.isGenerating = true;
     els.structureBtn.disabled = true;
     setStatus("Strutturazione referto e verifica criteri " + state.selection.module.version + "...", false);
@@ -503,7 +595,9 @@
     }
   }
 
-  els.structureBtn.addEventListener("click", runStructuring);
+  if (els.structureBtn) {
+    els.structureBtn.addEventListener("click", runStructuring);
+  }
 
   function renderRadsCard(radsData) {
     state.radsState = radsData;
@@ -599,7 +693,9 @@
   }
 
   function resetWorkspaceForNextExam() {
-    window.XWAY_DICTATION.stopRecording();
+    if (window.XWAY_DICTATION && typeof window.XWAY_DICTATION.stopRecording === "function") {
+      window.XWAY_DICTATION.stopRecording();
+    }
     els.dictationInput.value = "";
     els.piiWarningBanner.style.display = "none";
     state.priorText = "";
@@ -612,11 +708,39 @@
     updateCopyButtonLock();
     applySelection(state.selection, false);
     setStatus("Pronto per il prossimo esame. Cursore attivo.", false);
-    window.XWAY_DICTATION.focusInputBox();
+    safeFocusInput();
   }
 
-  els.copyRisBtn.addEventListener("click", confirmAndCopyForRis);
-  els.clearAllBtn.addEventListener("click", resetWorkspaceForNextExam);
+  if (els.copyRisBtn) els.copyRisBtn.addEventListener("click", confirmAndCopyForRis);
+  if (els.clearAllBtn) els.clearAllBtn.addEventListener("click", resetWorkspaceForNextExam);
+
+  if (els.backToUpointBtn) {
+    els.backToUpointBtn.addEventListener("click", function () {
+      if (window.XWAY_SESSION && typeof window.XWAY_SESSION.goBackToUpoint === "function") {
+        window.XWAY_SESSION.goBackToUpoint();
+      } else {
+        window.location.href = "https://upoint-alpha.vercel.app/";
+      }
+    });
+  }
+
+  if (els.loginForm) {
+    els.loginForm.addEventListener("submit", async function (e) {
+      e.preventDefault();
+      els.loginError.textContent = "";
+      try {
+        const user = await window.XWAY_SESSION.loginWithEmailPassword(
+          els.loginEmail.value.trim(),
+          els.loginPassword.value
+        );
+        state.user = user;
+        els.loginOverlay.classList.remove("is-visible");
+        safeFocusInput();
+      } catch (err) {
+        els.loginError.textContent = err.message;
+      }
+    });
+  }
 
   document.addEventListener("keydown", function (e) {
     if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
@@ -629,7 +753,6 @@
     }
   });
 
-  // --- UTILITY ---
   function stripMarkdown(str) {
     return String(str || "")
       .replace(/\*\*(.*?)\*\*/g, "$1")
@@ -648,11 +771,13 @@
   }
 
   function setStatus(msg, isRec) {
+    if (!els.dictationStatus) return;
     els.dictationStatus.textContent = msg;
     els.dictationStatus.classList.toggle("is-recording", Boolean(isRec));
   }
 
   function showToast(msg) {
+    if (!els.copyFlashToast) return;
     els.copyFlashToast.textContent = msg;
     els.copyFlashToast.classList.add("is-visible");
     setTimeout(function () {
@@ -660,17 +785,34 @@
     }, 2600);
   }
 
-  // --- AVVIO ---
+  // --- 7. AVVIO IMMEDIATO UI ---
   initTheme();
-  const initialSelection = window.XWAY_RADS_CATALOG.resolveFromUrlParams(window.location.search);
-  applySelection(initialSelection, false);
+  applySelection(safeResolveInitialFromUrl(), false);
 
-  window.XWAY_DICTATION.init({
-    textarea: els.dictationInput,
-    micButton: els.micBtn,
-    onStatusChange: setStatus,
-    onTranscriptUpdate: checkLivePiiWarning
-  });
+  try {
+    if (window.XWAY_DICTATION && typeof window.XWAY_DICTATION.init === "function") {
+      window.XWAY_DICTATION.init({
+        textarea: els.dictationInput,
+        micButton: els.micBtn,
+        onStatusChange: setStatus,
+        onTranscriptUpdate: checkLivePiiWarning
+      });
+    }
+  } catch (e) {}
 
-  bootstrapAuth();
+  if (window.XWAY_SESSION && typeof window.XWAY_SESSION.resolveSession === "function") {
+    window.XWAY_SESSION.resolveSession()
+      .then(function (user) {
+        if (!user) {
+          els.loginOverlay.classList.add("is-visible");
+          return;
+        }
+        state.user = user;
+        els.loginOverlay.classList.remove("is-visible");
+        safeFocusInput();
+      })
+      .catch(function () {
+        els.loginOverlay.classList.add("is-visible");
+      });
+  }
 })();
