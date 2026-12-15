@@ -3,6 +3,7 @@
   --surface-1: #181a1f;
   --surface-2: #1f2228;
   --surface-input: #14161a;
+  --subbar-bg: #15171c;
   --border-subtle: #2a2e37;
   --border-strong: #3a404c;
   --text-ivory: #f2f0eb;
@@ -15,6 +16,33 @@
   --status-green-bg: rgba(34, 197, 94, 0.14);
   --status-red: #ef4444;
   --status-red-bg: rgba(239, 68, 68, 0.15);
+  --copy-btn-bg: #f2f0eb;
+  --copy-btn-text: #121316;
+  --copy-btn-hover: #ffffff;
+}
+
+/* MODALITÀ GIORNO (CHIARA) */
+body[data-theme="day"] {
+  --bg-graphite: #f4f5f7;
+  --surface-1: #ffffff;
+  --surface-2: #eef0f4;
+  --surface-input: #ffffff;
+  --subbar-bg: #e9ecf1;
+  --border-subtle: #d5dae2;
+  --border-strong: #b6beca;
+  --text-ivory: #14171f;
+  --text-soft: #3b4252;
+  --text-muted: #646e82;
+  --accent-amber: #b45309;
+  --accent-amber-bg: #fef3c7;
+  --accent-amber-border: #f59e0b;
+  --status-green: #15803d;
+  --status-green-bg: #dcfce7;
+  --status-red: #b91c1c;
+  --status-red-bg: #fee2e2;
+  --copy-btn-bg: #14171f;
+  --copy-btn-text: #ffffff;
+  --copy-btn-hover: #272c3a;
 }
 
 * {
@@ -148,6 +176,25 @@ html, body {
   gap: 10px;
 }
 
+.theme-toggle-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  color: var(--accent-amber);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  flex-shrink: 0;
+}
+
+.theme-toggle-btn:hover {
+  border-color: var(--accent-amber-border);
+}
+
 .mdc-pill-btn {
   height: 30px;
   padding: 0 10px;
@@ -183,7 +230,7 @@ html, body {
 
 /* SOTTO-BARRA DISTRETTI (LIVELLO 2) */
 .district-subbar {
-  background: #15171c;
+  background: var(--subbar-bg);
   border-bottom: 1px solid var(--border-subtle);
   padding: 8px 16px;
   display: flex;
@@ -213,9 +260,9 @@ html, body {
 }
 
 .district-pill.is-active {
-  background: var(--text-ivory);
-  border-color: var(--text-ivory);
-  color: #121316;
+  background: var(--copy-btn-bg);
+  border-color: var(--copy-btn-bg);
+  color: var(--copy-btn-text);
   font-weight: 800;
 }
 
@@ -357,7 +404,7 @@ html, body {
 .mic-btn.is-recording {
   background: var(--status-red-bg);
   border-color: var(--status-red);
-  color: #fca5a5;
+  color: var(--status-red);
 }
 
 .dictation-textarea {
@@ -395,7 +442,7 @@ html, body {
   color: var(--text-muted);
 }
 .status-line.is-recording {
-  color: #fca5a5;
+  color: var(--status-red);
 }
 
 .left-actions {
@@ -408,8 +455,8 @@ html, body {
   flex: 1;
   padding: 10px 14px;
   border-radius: 10px;
-  border: 1px solid var(--accent-amber);
-  background: var(--accent-amber);
+  border: 1px solid #f59e0b;
+  background: #f59e0b;
   color: #121316;
   font-weight: 800;
   font-size: 13px;
@@ -475,7 +522,7 @@ html, body {
   margin-top: 4px;
   flex-shrink: 0;
 }
-.target-item.is-pending .target-dot { background: var(--accent-amber); box-shadow: 0 0 8px rgba(245, 158, 11, 0.75); }
+.target-item.is-pending .target-dot { background: #f59e0b; box-shadow: 0 0 8px rgba(245, 158, 11, 0.75); }
 .target-item.is-resolved .target-dot,
 .target-item.is-not_evaluable .target-dot { background: var(--status-green); }
 
@@ -503,7 +550,7 @@ html, body {
 }
 .rads-score-box.is-neutral { background: var(--surface-2); color: var(--text-soft); border: 1px solid var(--border-subtle); }
 .rads-score-box.is-ready { background: var(--accent-amber-bg); color: var(--accent-amber); border: 1px solid var(--accent-amber-border); }
-.rads-score-box.is-missing { background: var(--status-red-bg); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.5); }
+.rads-score-box.is-missing { background: var(--status-red-bg); color: var(--status-red); border: 1px solid rgba(239, 68, 68, 0.5); }
 
 .rads-breakdown {
   display: flex;
@@ -552,7 +599,7 @@ html, body {
 }
 
 .amber-choice-chip:hover {
-  background: var(--accent-amber);
+  background: #f59e0b;
   color: #121316;
 }
 
@@ -610,16 +657,16 @@ html, body {
   padding: 13px 24px;
   border-radius: 12px;
   border: none;
-  background: var(--text-ivory);
-  color: #121316;
+  background: var(--copy-btn-bg);
+  color: var(--copy-btn-text);
   font-size: 14.5px;
   font-weight: 900;
   cursor: pointer;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
 }
 
 .copy-ris-btn:hover:not(:disabled) {
-  background: #ffffff;
+  background: var(--copy-btn-hover);
 }
 
 .copy-ris-btn:disabled {
@@ -670,7 +717,7 @@ html, body {
   bottom: 22px;
   left: 50%;
   transform: translateX(-50%) translateY(20px);
-  background: var(--status-green);
+  background: #22c55e;
   color: #09150d;
   font-weight: 900;
   font-size: 13.5px;
