@@ -1,0 +1,618 @@
+(function () {
+  const state = {
+    user: null,
+    selection: null,
+    priorText: "",
+    priorDate: "",
+    targets: [],
+    supplementalChoices: {},
+    radsState: null,
+    isGenerating: false,
+    contrastOpen: false
+  };
+
+  // --- RIFERIMENTI DOM ---
+  const els = {
+    loginOverlay: document.getElementById("loginOverlay"),
+    loginForm: document.getElementById("loginForm"),
+    loginEmail: document.getElementById("loginEmail"),
+    loginPassword: document.getElementById("loginPassword"),
+    loginError: document.getElementById("loginError"),
+    backToUpointBtn: document.getElementById("backToUpointBtn"),
+    modalityButtons: document.querySelectorAll("[data-modality]"),
+    districtBar: document.getElementById("districtBar"),
+    activeProtocolBadge: document.getElementById("activeProtocolBadge"),
+    mdcToggleBtn: document.getElementById("mdcToggleBtn"),
+    mdcDrawer: document.getElementById("mdcDrawer"),
+    mdcCloseBtn: document.getElementById("mdcCloseBtn"),
+    mdcWeight: document.getElementById("mdcWeight"),
+    mdcCreatinine: document.getElementById("mdcCreatinine"),
+    mdcAge: document.getElementById("mdcAge"),
+    mdcSex: document.getElementById("mdcSex"),
+    mdcDirectEgfr: document.getElementById("mdcDirectEgfr"),
+    mdcRenalBadge: document.getElementById("mdcRenalBadge"),
+    mdcRenalNote: document.getElementById("mdcRenalNote"),
+    mdcVolumeOut: document.getElementById("mdcVolumeOut"),
+    mdcFlowOut: document.getElementById("mdcFlowOut"),
+    mdcPhasesOut: document.getElementById("mdcPhasesOut"),
+    mdcInsertBtn: document.getElementById("mdcInsertBtn"),
+    micBtn: document.getElementById("micBtn"),
+    dictationInput: document.getElementById("dictationInput"),
+    piiWarningBanner: document.getElementById("piiWarningBanner"),
+    piiWarningText: document.getElementById("piiWarningText"),
+    dictationStatus: document.getElementById("dictationStatus"),
+    structureBtn: document.getElementById("structureBtn"),
+    clearAllBtn: document.getElementById("clearAllBtn"),
+    priorDropZone: document.getElementById("priorDropZone"),
+    priorFileInput: document.getElementById("priorFileInput"),
+    priorPasteToggleBtn: document.getElementById("priorPasteToggleBtn"),
+    priorPasteAreaWrap: document.getElementById("priorPasteAreaWrap"),
+    priorPasteInput: document.getElementById("priorPasteInput"),
+    priorAnalyzePasteBtn: document.getElementById("priorAnalyzePasteBtn"),
+    priorInfoBadge: document.getElementById("priorInfoBadge"),
+    targetsCard: document.getElementById("targetsCard"),
+    targetsList: document.getElementById("targetsList"),
+    radsCard: document.getElementById("radsCard"),
+    radsVersionLabel: document.getElementById("radsVersionLabel"),
+    radsScoreBox: document.getElementById("radsScoreBox"),
+    radsBreakdownList: document.getElementById("radsBreakdownList"),
+    radsMissingChips: document.getElementById("radsMissingChips"),
+    reportTecnica: document.getElementById("reportTecnica"),
+    reportReperti: document.getElementById("reportReperti"),
+    reportConclusioni: document.getElementById("reportConclusioni"),
+    copyRisBtn: document.getElementById("copyRisBtn"),
+    copyBlockHint: document.getElementById("copyBlockHint"),
+    copyFlashToast: document.getElementById("copyFlashToast"),
+    globalDropOverlay: document.getElementById("globalDropOverlay")
+  };
+
+  // --- 1. AUTENTICAZIONE SSO SILENZIOSA CON UPOINT ---
+  async function bootstrapAuth() {
+    const user = await window.XWAY_SESSION.resolveSession();
+    if (!user) {
+      els.loginOverlay.classList.add("is-visible");
+      return;
+    }
+    state.user = user;
+    els.loginOverlay.classList.remove("is-visible");
+    window.XWAY_DICTATION.focusInputBox();
+  }
+
+  els.loginForm.addEventListener("submit", async function (e) {
+    e.preventDefault();
+    els.loginError.textContent = "";
+    try {
+      const user = await window.XWAY_SESSION.loginWithEmailPassword(
+        els.loginEmail.value.trim(),
+        els.loginPassword.value
+      );
+      state.user = user;
+      els.loginOverlay.classList.remove("is-visible");
+      window.XWAY_DICTATION.focusInputBox();
+    } catch (err) {
+      els.loginError.textContent = err.message;
+    }
+  });
+
+  els.backToUpointBtn.addEventListener("click", function () {
+    window.location.href = window.XWAY_SESSION.getReturnUrl();
+  });
+
+  // --- 2. NAVIGAZIONE A DUE LIVELLI (METODICA -> DISTRETTO) ---
+  function applySelection(selection, preserveUserText) {
+    state.selection = selection;
+    state.supplementalChoices = {};
+
+    els.modalityButtons.forEach(function (btn) {
+      const isMatch = btn.getAttribute("data-modality") === selection.modality;
+      btn.classList.toggle("is-active", isMatch);
+    });
+
+    const districts = window.XWAY_RADS_CATALOG.getDistrictsForModality(selection.modality);
+    els.districtBar.innerHTML = "";
+    districts.forEach(function (dist) {
+      const pill = document.createElement("button");
+      pill.type = "button";
+      pill.className = "district-pill" + (dist.id === selection.district.id ? " is-active" : "");
+      pill.innerHTML =
+        '<span>' + escapeHtml(dist.label) + '</span>' +
+        '<span class="district-pill-tag">' + escapeHtml(dist.badge) + "</span>";
+      pill.addEventListener("click", function () {
+        const nextSel = window.XWAY_RADS_CATALOG.resolveSelection(selection.modality, dist.id);
+        applySelection(nextSel, false);
+        window.XWAY_DICTATION.focusInputBox();
+      });
+      els.districtBar.appendChild(pill);
+    });
+
+    els.activeProtocolBadge.textContent = selection.module.version;
+
+    // Mostra la pillola MdC solo per TC e RMN
+    if (els.mdcToggleBtn) {
+      els.mdcToggleBtn.style.display = selection.district.hasContrast ? "inline-flex" : "none";
+      if (!selection.district.hasContrast && state.contrastOpen) {
+        toggleContrastDrawer(false);
+      } else if (state.contrastOpen) {
+        recalculateContrast();
+      }
+    }
+
+    if (!preserveUserText) {
+      const tpl = selection.module.defaultReportTemplate || { tecnica: "", reperti: "", conclusioni: "" };
+      els.reportTecnica.value = tpl.tecnica || "";
+      els.reportReperti.value = tpl.reperti || "";
+      els.reportConclusioni.value = tpl.conclusioni || "";
+    }
+
+    renderRadsCard(null);
+  }
+
+  els.modalityButtons.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      const mod = btn.getAttribute("data-modality");
+      const districts = window.XWAY_RADS_CATALOG.getDistrictsForModality(mod);
+      if (districts.length) {
+        const nextSel = window.XWAY_RADS_CATALOG.resolveSelection(mod, districts[0].id);
+        applySelection(nextSel, false);
+        window.XWAY_DICTATION.focusInputBox();
+      }
+    });
+  });
+
+  // --- 3. TOOL OPZIONALE "💧 MdC & FASI" (100% LOCALE) ---
+  function toggleContrastDrawer(forceState) {
+    state.contrastOpen = typeof forceState === "boolean" ? forceState : !state.contrastOpen;
+    els.mdcDrawer.classList.toggle("is-open", state.contrastOpen);
+    els.mdcToggleBtn.classList.toggle("is-active", state.contrastOpen);
+    if (state.contrastOpen) recalculateContrast();
+  }
+
+  function recalculateContrast() {
+    if (!state.selection || !window.XWAY_CONTRAST) return;
+    const result = window.XWAY_CONTRAST.computeProtocol({
+      modality: state.selection.modality,
+      district: state.selection.district.id,
+      weightKg: els.mdcWeight.value,
+      creatinine: els.mdcCreatinine.value,
+      age: els.mdcAge.value,
+      sex: els.mdcSex.value,
+      directEgfr: els.mdcDirectEgfr.value
+    });
+
+    els.mdcRenalBadge.className = "mdc-renal-badge level-" + result.renal.level;
+    els.mdcRenalBadge.textContent = result.renal.badge;
+    els.mdcRenalNote.textContent = result.renal.note;
+    els.mdcVolumeOut.textContent = result.volumeMl + " ml";
+    els.mdcFlowOut.textContent = result.flowRate + " (" + result.cannula + ")";
+    els.mdcPhasesOut.textContent = result.phases;
+    els.mdcInsertBtn.setAttribute("data-tecnica-preview", result.tecnicaText);
+  }
+
+  els.mdcToggleBtn.addEventListener("click", function () {
+    toggleContrastDrawer();
+  });
+  els.mdcCloseBtn.addEventListener("click", function () {
+    toggleContrastDrawer(false);
+  });
+  [els.mdcWeight, els.mdcCreatinine, els.mdcAge, els.mdcSex, els.mdcDirectEgfr].forEach(function (inp) {
+    inp.addEventListener("input", recalculateContrast);
+    inp.addEventListener("change", recalculateContrast);
+  });
+  els.mdcInsertBtn.addEventListener("click", function () {
+    const txt = els.mdcInsertBtn.getAttribute("data-tecnica-preview");
+    if (txt) {
+      els.reportTecnica.value = txt;
+      showToast("Tecnica con MdC inserita");
+    }
+  });
+
+  // --- 4. PRECEDENTI (DRAG & DROP / FILE / INCOLLA) + ANONIMIZZAZIONE + CHECKLIST ---
+  async function handlePriorFile(file) {
+    if (!file) return;
+    setStatus("Lettura e anonimizzazione locale del precedente in corso...", false);
+    try {
+      const res = await window.XWAY_PRIOR_READER.readAndAnonymizeFile(file);
+      await ingestAnonymizedPrior(res.cleanText, res.examDate, res.redactionsCount);
+    } catch (err) {
+      setStatus("Errore lettura precedente: " + err.message, false);
+    }
+  }
+
+  async function ingestAnonymizedPrior(cleanText, examDate, redactionsCount) {
+    state.priorText = cleanText;
+    state.priorDate = examDate || "data non specificata";
+    els.priorInfoBadge.style.display = "block";
+    els.priorInfoBadge.textContent =
+      "Precedente del " +
+      state.priorDate +
+      " caricato in memoria effimera" +
+      (redactionsCount > 0 ? " (" + redactionsCount + " dati anagrafici oscurati localmente)" : "");
+
+    setStatus("Estrazione target clinici da rivalutare dal precedente...", false);
+    try {
+      const extracted = await window.XWAY_GEMINI.extractPriorTargets(
+        state.priorText,
+        state.priorDate,
+        state.selection
+      );
+      state.priorDate = extracted.examDate || state.priorDate;
+      state.targets = extracted.targets || [];
+      renderTargetsChecklist();
+      updateCopyButtonLock();
+      setStatus("Checklist del precedente pronta (" + state.targets.length + " target da riscontrare).", false);
+      window.XWAY_DICTATION.focusInputBox();
+    } catch (err) {
+      setStatus("Errore analisi precedente: " + err.message, false);
+    }
+  }
+
+  function renderTargetsChecklist() {
+    if (!state.targets.length) {
+      els.targetsCard.style.display = "none";
+      els.targetsList.innerHTML = "";
+      return;
+    }
+
+    els.targetsCard.style.display = "block";
+    els.targetsList.innerHTML = "";
+
+    state.targets.forEach(function (t) {
+      const row = document.createElement("div");
+      row.className = "target-item is-" + t.status;
+
+      const dot = document.createElement("span");
+      dot.className = "target-dot";
+
+      const body = document.createElement("div");
+      body.className = "target-body";
+      body.innerHTML =
+        '<div class="target-title">' + escapeHtml(t.label) + "</div>" +
+        (t.note ? '<div class="target-note">' + escapeHtml(t.note) + "</div>" : "");
+
+      const actions = document.createElement("div");
+      actions.className = "target-actions";
+
+      if (t.status === "pending") {
+        const naBtn = document.createElement("button");
+        naBtn.type = "button";
+        naBtn.className = "mini-chip-btn";
+        naBtn.textContent = "Non valutabile (no MdC)";
+        naBtn.title = "Segna come non valutabile nell'esame odierno";
+        naBtn.addEventListener("click", function () {
+          t.status = "not_evaluable";
+          t.note = "Non valutabile (esame eseguito senza MdC / tecnica diversa)";
+          renderTargetsChecklist();
+          updateCopyButtonLock();
+        });
+        actions.appendChild(naBtn);
+      } else {
+        const resetBtn = document.createElement("button");
+        resetBtn.type = "button";
+        resetBtn.className = "mini-chip-btn";
+        resetBtn.textContent = "Riapri";
+        resetBtn.addEventListener("click", function () {
+          t.status = "pending";
+          t.note = "";
+          renderTargetsChecklist();
+          updateCopyButtonLock();
+        });
+        actions.appendChild(resetBtn);
+      }
+
+      row.appendChild(dot);
+      row.appendChild(body);
+      row.appendChild(actions);
+      els.targetsList.appendChild(row);
+    });
+  }
+
+  function updateCopyButtonLock() {
+    const unresolvedCount = state.targets.filter(function (t) {
+      return t.status === "pending";
+    }).length;
+
+    if (unresolvedCount > 0) {
+      els.copyRisBtn.disabled = true;
+      els.copyBlockHint.style.display = "block";
+      els.copyBlockHint.textContent =
+        "Blocco sicurezza: " +
+        unresolvedCount +
+        (unresolvedCount === 1 ? " target del precedente" : " target del precedente") +
+        " ancora da riscontrare prima di copiare nel RIS.";
+    } else {
+      els.copyRisBtn.disabled = false;
+      els.copyBlockHint.style.display = "none";
+    }
+  }
+
+  // Drag & drop su tutta la finestra
+  let dragCounter = 0;
+  window.addEventListener("dragenter", function (e) {
+    e.preventDefault();
+    dragCounter++;
+    els.globalDropOverlay.classList.add("is-visible");
+  });
+  window.addEventListener("dragleave", function (e) {
+    e.preventDefault();
+    dragCounter = Math.max(0, dragCounter - 1);
+    if (dragCounter === 0) els.globalDropOverlay.classList.remove("is-visible");
+  });
+  window.addEventListener("dragover", function (e) {
+    e.preventDefault();
+  });
+  window.addEventListener("drop", function (e) {
+    e.preventDefault();
+    dragCounter = 0;
+    els.globalDropOverlay.classList.remove("is-visible");
+    const files = e.dataTransfer && e.dataTransfer.files;
+    if (files && files[0]) handlePriorFile(files[0]);
+  });
+
+  els.priorDropZone.addEventListener("click", function () {
+    els.priorFileInput.click();
+  });
+  els.priorFileInput.addEventListener("change", function () {
+    if (els.priorFileInput.files && els.priorFileInput.files[0]) {
+      handlePriorFile(els.priorFileInput.files[0]);
+      els.priorFileInput.value = "";
+    }
+  });
+
+  els.priorPasteToggleBtn.addEventListener("click", function () {
+    const isHidden = els.priorPasteAreaWrap.style.display === "none";
+    els.priorPasteAreaWrap.style.display = isHidden ? "block" : "none";
+    if (isHidden) els.priorPasteInput.focus();
+  });
+
+  els.priorAnalyzePasteBtn.addEventListener("click", async function () {
+    const raw = els.priorPasteInput.value.trim();
+    if (!raw) return;
+    const anon = window.XWAY_PRIVACY.anonymizeClinicalText(raw, { preserveExamDate: true });
+    els.priorPasteAreaWrap.style.display = "none";
+    els.priorPasteInput.value = "";
+    await ingestAnonymizedPrior(anon.cleanText, anon.examDate, anon.redactionsCount);
+  });
+
+  // --- 5. CONTROLLO PII IN TEMPO REALE + STRUTTURAZIONE AI ---
+  function checkLivePiiWarning() {
+    const check = window.XWAY_PRIVACY.detectPotentialPii(els.dictationInput.value);
+    if (check.hasPii) {
+      els.piiWarningBanner.style.display = "block";
+      els.piiWarningText.textContent =
+        "Rilevati possibili dati identificativi (" +
+        check.labels.join(", ") +
+        "): verranno oscurati automaticamente prima dell'invio all'AI.";
+    } else {
+      els.piiWarningBanner.style.display = "none";
+    }
+  }
+
+  els.dictationInput.addEventListener("input", checkLivePiiWarning);
+
+  async function runStructuring() {
+    if (state.isGenerating) return;
+    const rawDictation = els.dictationInput.value.trim();
+    if (!rawDictation && !Object.keys(state.supplementalChoices).length) {
+      setStatus("Detta o scrivi almeno un reperto nella casella a sinistra.", false);
+      window.XWAY_DICTATION.focusInputBox();
+      return;
+    }
+
+    const anonDictation = window.XWAY_PRIVACY.anonymizeClinicalText(rawDictation, { preserveExamDate: false });
+    state.isGenerating = true;
+    els.structureBtn.disabled = true;
+    setStatus("Strutturazione referto e verifica criteri " + state.selection.module.version + "...", false);
+
+    try {
+      const response = await window.XWAY_GEMINI.generateStructuredReport({
+        selection: state.selection,
+        dictationText: anonDictation.cleanText,
+        priorText: state.priorText,
+        priorDate: state.priorDate,
+        targets: state.targets,
+        supplementalChoices: state.supplementalChoices,
+        currentReport: {
+          tecnica: els.reportTecnica.value,
+          reperti: els.reportReperti.value,
+          conclusioni: els.reportConclusioni.value
+        }
+      });
+
+      els.reportTecnica.value = stripMarkdown(response.tecnica || els.reportTecnica.value);
+      els.reportReperti.value = stripMarkdown(response.reperti || els.reportReperti.value);
+      els.reportConclusioni.value = stripMarkdown(response.conclusioni || els.reportConclusioni.value);
+
+      if (Array.isArray(response.targetUpdates)) {
+        response.targetUpdates.forEach(function (upd) {
+          const found = state.targets.find(function (t) {
+            return t.id === upd.id;
+          });
+          if (found && (upd.status === "resolved" || upd.status === "not_evaluable")) {
+            found.status = upd.status;
+            found.note = upd.resolutionNote || "";
+          }
+        });
+        renderTargetsChecklist();
+        updateCopyButtonLock();
+      }
+
+      renderRadsCard(response.rads || null);
+      setStatus("Referto strutturato pronto. Controlla il testo a destra e premi Conferma e Copia per RIS.", false);
+    } catch (err) {
+      setStatus("Errore generazione referto: " + err.message, false);
+    } finally {
+      state.isGenerating = false;
+      els.structureBtn.disabled = false;
+    }
+  }
+
+  els.structureBtn.addEventListener("click", runStructuring);
+
+  function renderRadsCard(radsData) {
+    state.radsState = radsData;
+    const modObj = state.selection && state.selection.module;
+    if (!modObj || !modObj.isRads) {
+      els.radsCard.style.display = "none";
+      return;
+    }
+
+    els.radsCard.style.display = "block";
+    els.radsVersionLabel.textContent = modObj.version;
+
+    if (!radsData) {
+      els.radsScoreBox.className = "rads-score-box is-neutral";
+      els.radsScoreBox.textContent = "In attesa dei reperti per calcolo proposta ACR";
+      els.radsBreakdownList.innerHTML = "";
+      els.radsMissingChips.innerHTML = "";
+      return;
+    }
+
+    const isCalc = radsData.scoreCalculable !== false;
+    els.radsScoreBox.className = "rads-score-box " + (isCalc ? "is-ready" : "is-missing");
+    els.radsScoreBox.textContent = radsData.proposedScore || (isCalc ? "Proposta ACR pronta" : "Score non calcolabile — dato mancante");
+
+    els.radsBreakdownList.innerHTML = "";
+    (radsData.extractedParameters || []).forEach(function (param) {
+      const chip = document.createElement("span");
+      chip.className = "param-chip";
+      chip.textContent = param.label + ": " + param.value;
+      els.radsBreakdownList.appendChild(chip);
+    });
+
+    els.radsMissingChips.innerHTML = "";
+    (radsData.missingParameters || []).forEach(function (miss) {
+      const wrap = document.createElement("div");
+      wrap.className = "missing-param-group";
+
+      const title = document.createElement("div");
+      title.className = "missing-param-title";
+      title.textContent = miss.prompt || ("Dato mancante: " + miss.key);
+      wrap.appendChild(title);
+
+      const btnRow = document.createElement("div");
+      btnRow.className = "missing-param-choices";
+      (miss.choices || []).forEach(function (choiceLabel) {
+        const cBtn = document.createElement("button");
+        cBtn.type = "button";
+        cBtn.className = "amber-choice-chip";
+        cBtn.textContent = choiceLabel;
+        cBtn.addEventListener("click", function () {
+          state.supplementalChoices[miss.key] = choiceLabel;
+          runStructuring();
+        });
+        btnRow.appendChild(cBtn);
+      });
+      wrap.appendChild(btnRow);
+      els.radsMissingChips.appendChild(wrap);
+    });
+  }
+
+  // --- 6. CHIUSURA LAMPO "CONFERMA E COPIA PER RIS [Ctrl+Invio]" ---
+  function buildCleanRisPlainText() {
+    const tec = stripMarkdown(els.reportTecnica.value).trim();
+    const rep = stripMarkdown(els.reportReperti.value).trim();
+    const con = stripMarkdown(els.reportConclusioni.value).trim();
+
+    const blocks = [];
+    if (tec) blocks.push("TECNICA\n" + tec);
+    if (rep) blocks.push("REPERTI\n" + rep);
+    if (con) blocks.push("CONCLUSIONI\n" + con);
+
+    return blocks.join("\n\n");
+  }
+
+  async function confirmAndCopyForRis() {
+    if (els.copyRisBtn.disabled) return;
+    const plainText = buildCleanRisPlainText();
+    if (!plainText) return;
+
+    try {
+      await navigator.clipboard.writeText(plainText);
+    } catch (e) {
+      const temp = document.createElement("textarea");
+      temp.value = plainText;
+      document.body.appendChild(temp);
+      temp.select();
+      document.execCommand("copy");
+      temp.remove();
+    }
+
+    showToast("✓ Copiato negli appunti RIS — Schermata azzerata per il prossimo esame");
+    resetWorkspaceForNextExam();
+  }
+
+  function resetWorkspaceForNextExam() {
+    window.XWAY_DICTATION.stopRecording();
+    els.dictationInput.value = "";
+    els.piiWarningBanner.style.display = "none";
+    state.priorText = "";
+    state.priorDate = "";
+    state.targets = [];
+    state.supplementalChoices = {};
+    els.priorInfoBadge.style.display = "none";
+    els.priorInfoBadge.textContent = "";
+    renderTargetsChecklist();
+    updateCopyButtonLock();
+    applySelection(state.selection, false);
+    setStatus("Pronto per il prossimo esame. Cursore attivo.", false);
+    window.XWAY_DICTATION.focusInputBox();
+  }
+
+  els.copyRisBtn.addEventListener("click", confirmAndCopyForRis);
+  els.clearAllBtn.addEventListener("click", resetWorkspaceForNextExam);
+
+  document.addEventListener("keydown", function (e) {
+    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+      e.preventDefault();
+      if (e.shiftKey) {
+        runStructuring();
+      } else {
+        confirmAndCopyForRis();
+      }
+    }
+  });
+
+  // --- UTILITY ---
+  function stripMarkdown(str) {
+    return String(str || "")
+      .replace(/\*\*(.*?)\*\*/g, "$1")
+      .replace(/__(.*?)__/g, "$1")
+      .replace(/^#+\s*/gm, "")
+      .replace(/`/g, "")
+      .replace(/\r\n/g, "\n");
+  }
+
+  function escapeHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&")
+      .replace(/</g, "<")
+      .replace(/>/g, ">")
+      .replace(/"/g, """);
+  }
+
+  function setStatus(msg, isRec) {
+    els.dictationStatus.textContent = msg;
+    els.dictationStatus.classList.toggle("is-recording", Boolean(isRec));
+  }
+
+  function showToast(msg) {
+    els.copyFlashToast.textContent = msg;
+    els.copyFlashToast.classList.add("is-visible");
+    setTimeout(function () {
+      els.copyFlashToast.classList.remove("is-visible");
+    }, 2600);
+  }
+
+  // --- AVVIO ---
+  const initialSelection = window.XWAY_RADS_CATALOG.resolveFromUrlParams(window.location.search);
+  applySelection(initialSelection, false);
+
+  window.XWAY_DICTATION.init({
+    textarea: els.dictationInput,
+    micButton: els.micBtn,
+    onStatusChange: setStatus,
+    onTranscriptUpdate: checkLivePiiWarning
+  });
+
+  bootstrapAuth();
+})();
