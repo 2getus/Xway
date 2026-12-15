@@ -1,0 +1,9 @@
+{
+  "name": "xway-radiology",
+  "version": "1.0.0",
+  "private": true,
+  "description": "XWAY — Refertazione radiologica veloce ACR RADS con privacy by design",
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
