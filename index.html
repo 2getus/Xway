@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>XWAY — Refertazione Radiologica Veloce</title>
-  <link rel="stylesheet" href="css/darkroom.css?v=2.1" />
+  <link rel="stylesheet" href="css/darkroom.css?v=2.2" />
 </head>
 <body data-theme="blackboard">
   <!-- BARRA DIAGNOSTICA VISIBILE SOLO IN CASO DI FILE MANCANTE SU GITHUB/VERCEL -->
@@ -157,10 +157,10 @@
   <main class="workspace">
     <!-- COLONNA SINISTRA (30%) -->
     <section class="col-left">
-      <!-- VERIFICA PAZIENTE (100% LOCALE, MAI INVIATA ALL'AI) -->
+      <!-- 1. VERIFICA PAZIENTE (100% LOCALE, MAI INVIATA ALL'AI) -->
       <div class="card-box" id="patientCheckCard">
         <div class="card-header-row">
-          <span class="card-label">Paziente in esame (solo verifica locale)</span>
+          <span class="card-label">1. Paziente in esame (verifica locale)</span>
           <span style="font-size:10.5px;color:var(--text-soft);">🔒 Mai inviato a Gemini</span>
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
@@ -188,34 +188,10 @@
         />
       </div>
 
+      <!-- 2. REFERTO PRECEDENTE & CHECKLIST OBBLIGATORIA (VALUTAZIONE PRELIMINARE) -->
       <div class="card-box">
         <div class="card-header-row">
-          <span class="card-label">Dettatura / Appunti Rapidi</span>
-          <button type="button" class="mic-btn" id="micBtn" aria-pressed="false">
-            <span>🎙️</span>
-            <span data-mic-label>Detta [F9]</span>
-          </button>
-        </div>
-        <textarea
-          id="dictationInput"
-          class="dictation-textarea"
-          autofocus
-          placeholder="Detta col Philips/Dragon o scrivi qui a ruota libera (es. 'Nodulo 13 mm zona periferica posteriore sinistra, T2 4, DWI 4, DCE positivo, vescicole seminali libere')..."
-        ></textarea>
-        <div class="pii-banner" id="piiWarningBanner" style="display:none;">
-          <span id="piiWarningText"></span>
-        </div>
-        <div class="status-line" id="dictationStatus">Cursore attivo: pronto per dettino Philips/Dragon o tastiera.</div>
-        <div class="left-actions">
-          <button type="button" class="btn-primary-amber" id="structureBtn">⚡ Struttura Referto [Ctrl+Shift+Invio]</button>
-          <button type="button" class="btn-ghost" id="clearAllBtn" title="Azzera tutto">Reset</button>
-        </div>
-      </div>
-
-      <!-- REFERTO PRECEDENTE & CHECKLIST OBBLIGATORIA -->
-      <div class="card-box">
-        <div class="card-header-row">
-          <span class="card-label">Precedente & Target (Follow-up)</span>
+          <span class="card-label">2. Precedente & Target (preliminare)</span>
           <button type="button" class="mini-chip-btn" id="priorPasteToggleBtn">Incolla testo</button>
         </div>
         <div class="prior-dropzone" id="priorDropZone">
@@ -248,7 +224,32 @@
         <div id="targetsList"></div>
       </div>
 
-      <!-- SCHEDA TRASPARENTE ACR RADS -->
+      <!-- 3. DETTATURA / APPUNTI RAPIDI -->
+      <div class="card-box">
+        <div class="card-header-row">
+          <span class="card-label">3. Dettatura / Appunti Rapidi</span>
+          <button type="button" class="mic-btn" id="micBtn" aria-pressed="false">
+            <span>🎙️</span>
+            <span data-mic-label>Detta [F9]</span>
+          </button>
+        </div>
+        <textarea
+          id="dictationInput"
+          class="dictation-textarea"
+          autofocus
+          placeholder="Detta col Philips/Dragon o scrivi qui a ruota libera (es. 'Nodulo 13 mm zona periferica posteriore sinistra, T2 4, DWI 4, DCE positivo, vescicole seminali libere')..."
+        ></textarea>
+        <div class="pii-banner" id="piiWarningBanner" style="display:none;">
+          <span id="piiWarningText"></span>
+        </div>
+        <div class="status-line" id="dictationStatus">Cursore attivo: pronto per dettino Philips/Dragon o tastiera.</div>
+        <div class="left-actions">
+          <button type="button" class="btn-primary-amber" id="structureBtn">⚡ Struttura Referto [Ctrl+Shift+Invio]</button>
+          <button type="button" class="btn-ghost" id="clearAllBtn" title="Azzera tutto">Reset</button>
+        </div>
+      </div>
+
+      <!-- 4. SCHEDA TRASPARENTE ACR RADS -->
       <div class="card-box" id="radsCard">
         <div class="card-header-row">
           <span class="card-label">Scomposizione Criteri</span>
@@ -296,30 +297,30 @@
   <div class="copy-toast" id="copyFlashToast"></div>
 
   <!-- MODULI CORE XWAY -->
-  <script src="js/config.js?v=2.1"></script>
-  <script src="js/session.js?v=2.1"></script>
-  <script src="js/privacy-guard.js?v=2.1"></script>
-  <script src="js/prior-reader.js?v=2.1"></script>
-  <script src="js/dictation.js?v=2.1"></script>
-  <script src="js/contrast-helper.js?v=2.1"></script>
+  <script src="js/config.js?v=2.2"></script>
+  <script src="js/session.js?v=2.2"></script>
+  <script src="js/privacy-guard.js?v=2.2"></script>
+  <script src="js/prior-reader.js?v=2.2"></script>
+  <script src="js/dictation.js?v=2.2"></script>
+  <script src="js/contrast-helper.js?v=2.2"></script>
 
   <!-- CATALOGO ACR RADS + TEMPLATE NON-RADS -->
-  <script src="rads/pirads.js?v=2.1"></script>
-  <script src="rads/lirads.js?v=2.1"></script>
-  <script src="rads/birads.js?v=2.1"></script>
-  <script src="rads/tirads.js?v=2.1"></script>
-  <script src="rads/orads.js?v=2.1"></script>
-  <script src="rads/bosniak.js?v=2.1"></script>
-  <script src="rads/lungrads.js?v=2.1"></script>
-  <script src="rads/crads.js?v=2.1"></script>
-  <script src="rads/general-ct.js?v=2.1"></script>
-  <script src="rads/general-mri.js?v=2.1"></script>
-  <script src="rads/general-us.js?v=2.1"></script>
-  <script src="rads/general-rx.js?v=2.1"></script>
-  <script src="rads/index.js?v=2.1"></script>
+  <script src="rads/pirads.js?v=2.2"></script>
+  <script src="rads/lirads.js?v=2.2"></script>
+  <script src="rads/birads.js?v=2.2"></script>
+  <script src="rads/tirads.js?v=2.2"></script>
+  <script src="rads/orads.js?v=2.2"></script>
+  <script src="rads/bosniak.js?v=2.2"></script>
+  <script src="rads/lungrads.js?v=2.2"></script>
+  <script src="rads/crads.js?v=2.2"></script>
+  <script src="rads/general-ct.js?v=2.2"></script>
+  <script src="rads/general-mri.js?v=2.2"></script>
+  <script src="rads/general-us.js?v=2.2"></script>
+  <script src="rads/general-rx.js?v=2.2"></script>
+  <script src="rads/index.js?v=2.2"></script>
 
-  <script src="js/gemini-rads.js?v=2.1"></script>
-  <script src="js/app.js?v=2.1"></script>
+  <script src="js/gemini-rads.js?v=2.2"></script>
+  <script src="js/app.js?v=2.2"></script>
 
   <script>
     if (!window.__xwayAppBooted) {
