@@ -1,6 +1,6 @@
 (function () {
   window.__xwayAppBooted = true;
-  window.XWAY_APP_VERSION = "1.0.4";
+  window.XWAY_APP_VERSION = "1.0.5";
 
   var NL = String.fromCharCode(10);
   var CR = String.fromCharCode(13);
@@ -41,6 +41,8 @@
     selection: null,
     priorText: "",
     priorDate: "",
+    priorFileName: "",
+    priorRawForMatch: "", // Solo RAM locale per verifica paziente, mai inviato a Gemini
     targets: [],
     supplementalChoices: {},
     radsState: null,
@@ -73,6 +75,9 @@
     mdcFlowOut: document.getElementById("mdcFlowOut"),
     mdcPhasesOut: document.getElementById("mdcPhasesOut"),
     mdcInsertBtn: document.getElementById("mdcInsertBtn"),
+    patientLastName: document.getElementById("patientLastName"),
+    patientFirstName: document.getElementById("patientFirstName"),
+    patientDob: document.getElementById("patientDob"),
     micBtn: document.getElementById("micBtn"),
     dictationInput: document.getElementById("dictationInput"),
     piiWarningBanner: document.getElementById("piiWarningBanner"),
@@ -82,6 +87,10 @@
     clearAllBtn: document.getElementById("clearAllBtn"),
     priorDropZone: document.getElementById("priorDropZone"),
     priorFileInput: document.getElementById("priorFileInput"),
+    priorLoadedCard: document.getElementById("priorLoadedCard"),
+    priorFileName: document.getElementById("priorFileName"),
+    priorMatchBadge: document.getElementById("priorMatchBadge"),
+    priorRemoveBtn: document.getElementById("priorRemoveBtn"),
     priorPasteToggleBtn: document.getElementById("priorPasteToggleBtn"),
     priorPasteAreaWrap: document.getElementById("priorPasteAreaWrap"),
     priorPasteInput: document.getElementById("priorPasteInput"),
@@ -97,6 +106,7 @@
     reportTecnica: document.getElementById("reportTecnica"),
     reportReperti: document.getElementById("reportReperti"),
     reportConclusioni: document.getElementById("reportConclusioni"),
+    sectionCopyButtons: document.querySelectorAll(".section-copy-btn"),
     copyRisBtn: document.getElementById("copyRisBtn"),
     copyBlockHint: document.getElementById("copyBlockHint"),
     copyFlashToast: document.getElementById("copyFlashToast"),
@@ -164,6 +174,165 @@
     });
   }
 
+  /* =========================================================
+   * VERIFICA PAZIENTE 100% LOCALE (SOLO RAM, MAI INVIATA AI)
+   * ========================================================= */
+  function normalizeForMatch(str) {
+    return String(str || "")
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function extractDateVariants(dobStr) {
+    var clean = String(dobStr || "").trim();
+    var m = clean.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})$/);
+    if (!m) return clean ? [clean.toLowerCase()] : [];
+    var d = m[1].padStart(2, "0");
+    var mo = m[2].padStart(2, "0");
+    var y = m[3].length === 2 ? "19" + m[3] : m[3];
+    var dNoZero = String(Number(d));
+    var moNoZero = String(Number(mo));
+    return [
+      d + "/" + mo + "/" + y,
+      d + "-" + mo + "-" + y,
+      d + "." + mo + "." + y,
+      dNoZero + "/" + moNoZero + "/" + y,
+      y + "-" + mo + "-" + d
+    ];
+  }
+
+  function extractLocalRawTextFromFile(file) {
+    return new Promise(function (resolve) {
+      if (!file) return resolve("");
+      var name = String(file.name || "").toLowerCase();
+      if (name.endsWith(".txt") || file.type === "text/plain") {
+        var r = new FileReader();
+        r.onload = function () { resolve(String(r.result || "")); };
+        r.onerror = function () { resolve(""); };
+        r.readAsText(file, "UTF-8");
+      } else {
+        var rBin = new FileReader();
+        rBin.onload = function () {
+          try {
+            var bytes = new Uint8Array(rBin.result);
+            var decoded = new TextDecoder("latin1").decode(bytes);
+            resolve(decoded);
+          } catch (e) {
+            resolve("");
+          }
+        };
+        rBin.onerror = function () { resolve(""); };
+        rBin.readAsArrayBuffer(file);
+      }
+    });
+  }
+
+  function updatePatientMatchUI() {
+    if (!els.priorLoadedCard || !els.priorMatchBadge) return;
+    if (!state.priorFileName) {
+      els.priorLoadedCard.style.display = "none";
+      return;
+    }
+
+    els.priorLoadedCard.style.display = "block";
+    if (els.priorFileName) els.priorFileName.textContent = state.priorFileName;
+
+    var last = normalizeForMatch(els.patientLastName && els.patientLastName.value);
+    var first = normalizeForMatch(els.patientFirstName && els.patientFirstName.value);
+    var dob = String((els.patientDob && els.patientDob.value) || "").trim();
+
+    if (!last && !first && !dob) {
+      els.priorMatchBadge.style.background = "rgba(250, 204, 21, 0.14)";
+      els.priorMatchBadge.style.border = "1px solid rgba(250, 204, 21, 0.45)";
+      els.priorMatchBadge.style.color = "var(--accent-amber)";
+      els.priorMatchBadge.textContent =
+        "📄 File caricato — inserisci Cognome/Nome o Data di nascita sopra per verificare il paziente.";
+      return;
+    }
+
+    var haystack = normalizeForMatch(state.priorRawForMatch + " " + state.priorFileName);
+    var checks = [];
+    var matchedLabels = [];
+    var missingLabels = [];
+
+    if (last) {
+      var okLast = haystack.indexOf(last) !== -1;
+      checks.push(okLast);
+      (okLast ? matchedLabels : missingLabels).push("Cognome");
+    }
+    if (first) {
+      var okFirst = haystack.indexOf(first) !== -1;
+      checks.push(okFirst);
+      (okFirst ? matchedLabels : missingLabels).push("Nome");
+    }
+    if (dob) {
+      var variants = extractDateVariants(dob);
+      var okDob = variants.some(function (v) {
+        return haystack.indexOf(normalizeForMatch(v)) !== -1;
+      });
+      checks.push(okDob);
+      (okDob ? matchedLabels : missingLabels).push("Data di nascita");
+    }
+
+    var allMatch = checks.length > 0 && checks.every(Boolean);
+    var someMatch = checks.some(Boolean);
+
+    if (allMatch) {
+      els.priorMatchBadge.style.background = "rgba(34, 197, 94, 0.14)";
+      els.priorMatchBadge.style.border = "1px solid rgba(34, 197, 94, 0.45)";
+      els.priorMatchBadge.style.color = "#4ade80";
+      els.priorMatchBadge.textContent =
+        "✅ Match paziente confermato (" + matchedLabels.join(" + ") + ").";
+    } else if (someMatch) {
+      els.priorMatchBadge.style.background = "rgba(250, 204, 21, 0.14)";
+      els.priorMatchBadge.style.border = "1px solid rgba(250, 204, 21, 0.45)";
+      els.priorMatchBadge.style.color = "var(--accent-amber)";
+      els.priorMatchBadge.textContent =
+        "⚠️ Corrispondenza parziale: trovato " +
+        matchedLabels.join(", ") +
+        " — non trovato: " +
+        missingLabels.join(", ") +
+        ". Verifica.";
+    } else {
+      els.priorMatchBadge.style.background = "rgba(239, 68, 68, 0.16)";
+      els.priorMatchBadge.style.border = "1px solid rgba(239, 68, 68, 0.55)";
+      els.priorMatchBadge.style.color = "#f87171";
+      els.priorMatchBadge.textContent =
+        "🚨 ATTENZIONE: i dati del paziente non risultano nel file caricato! Controlla o rimuovi il file.";
+    }
+  }
+
+  [els.patientLastName, els.patientFirstName, els.patientDob].forEach(function (inp) {
+    if (!inp) return;
+    inp.addEventListener("input", updatePatientMatchUI);
+  });
+
+  function clearPriorOnly() {
+    state.priorText = "";
+    state.priorDate = "";
+    state.priorFileName = "";
+    state.priorRawForMatch = "";
+    state.targets = [];
+    if (els.priorLoadedCard) els.priorLoadedCard.style.display = "none";
+    if (els.priorInfoBadge) {
+      els.priorInfoBadge.style.display = "none";
+      els.priorInfoBadge.textContent = "";
+    }
+    renderTargetsChecklist();
+    updateCopyButtonLock();
+    setStatus("Referto precedente rimosso.", false);
+  }
+
+  if (els.priorRemoveBtn) {
+    els.priorRemoveBtn.addEventListener("click", clearPriorOnly);
+  }
+
+  /* =========================================================
+   * CATALOGO METODICHE & DISTRETTI
+   * ========================================================= */
   function safeGetDistricts(modKey) {
     if (window.XWAY_RADS_CATALOG && typeof window.XWAY_RADS_CATALOG.getDistrictsForModality === "function") {
       var list = window.XWAY_RADS_CATALOG.getDistrictsForModality(modKey);
@@ -342,14 +511,23 @@
     });
   }
 
+  /* =========================================================
+   * LETTURA PRECEDENTE + VERIFICA PAZIENTE + TARGETS
+   * ========================================================= */
   async function handlePriorFile(file) {
     if (!file) return;
-    setStatus("Lettura e anonimizzazione locale del precedente in corso...", false);
+    setStatus("Lettura, verifica paziente e anonimizzazione locale in corso...", false);
     try {
       if (!window.XWAY_PRIOR_READER) {
         throw new Error("Modulo lettura file non disponibile: usa 'Incolla testo'.");
       }
+      var localRaw = await extractLocalRawTextFromFile(file);
       var res = await window.XWAY_PRIOR_READER.readAndAnonymizeFile(file);
+
+      state.priorFileName = file.name || "File caricato";
+      state.priorRawForMatch = (res && res.rawText ? res.rawText : "") + " " + localRaw;
+      updatePatientMatchUI();
+
       await ingestAnonymizedPrior(res.cleanText, res.examDate, res.redactionsCount);
     } catch (err) {
       setStatus("Errore lettura precedente: " + err.message, false);
@@ -507,6 +685,11 @@
     els.priorAnalyzePasteBtn.addEventListener("click", async function () {
       var raw = els.priorPasteInput.value.trim();
       if (!raw) return;
+
+      state.priorFileName = "Testo incollato";
+      state.priorRawForMatch = raw;
+      updatePatientMatchUI();
+
       var anon = window.XWAY_PRIVACY
         ? window.XWAY_PRIVACY.anonymizeClinicalText(raw, { preserveExamDate: true })
         : { cleanText: raw, examDate: "", redactionsCount: 0 };
@@ -585,7 +768,7 @@
       }
 
       renderRadsCard(response.rads || null);
-      setStatus("Referto strutturato pronto. Controlla il testo a destra e premi Conferma e Copia per RIS.", false);
+      setStatus("Referto strutturato pronto. Controlla il testo a destra e copia le sezioni o il referto completo.", false);
     } catch (err) {
       setStatus("Errore generazione referto: " + err.message, false);
     } finally {
@@ -657,6 +840,44 @@
     });
   }
 
+  /* =========================================================
+   * COPIA SINGOLA SEZIONE + COPIA REFERTO COMPLETO
+   * ========================================================= */
+  async function copyTextToClipboard(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch (e) {
+      var temp = document.createElement("textarea");
+      temp.value = text;
+      document.body.appendChild(temp);
+      temp.select();
+      document.execCommand("copy");
+      temp.remove();
+    }
+  }
+
+  if (els.sectionCopyButtons && els.sectionCopyButtons.length) {
+    els.sectionCopyButtons.forEach(function (btn) {
+      btn.addEventListener("click", async function () {
+        var targetId = btn.getAttribute("data-copy-target");
+        var textarea = targetId ? document.getElementById(targetId) : null;
+        if (!textarea) return;
+        var clean = stripMarkdown(textarea.value).trim();
+        if (!clean) {
+          showToast("Casella vuota: nulla da copiare");
+          return;
+        }
+        await copyTextToClipboard(clean);
+        var prevLabel = btn.textContent;
+        btn.textContent = "✓ Copiato";
+        showToast("Sezione copiata negli appunti");
+        setTimeout(function () {
+          btn.textContent = prevLabel;
+        }, 1500);
+      });
+    });
+  }
+
   function buildCleanRisPlainText() {
     var tec = stripMarkdown(els.reportTecnica.value).trim();
     var rep = stripMarkdown(els.reportReperti.value).trim();
@@ -675,17 +896,7 @@
     var plainText = buildCleanRisPlainText();
     if (!plainText) return;
 
-    try {
-      await navigator.clipboard.writeText(plainText);
-    } catch (e) {
-      var temp = document.createElement("textarea");
-      temp.value = plainText;
-      document.body.appendChild(temp);
-      temp.select();
-      document.execCommand("copy");
-      temp.remove();
-    }
-
+    await copyTextToClipboard(plainText);
     showToast("Copiato negli appunti RIS - Schermata azzerata per il prossimo esame");
     resetWorkspaceForNextExam();
   }
@@ -694,12 +905,18 @@
     if (window.XWAY_DICTATION && typeof window.XWAY_DICTATION.stopRecording === "function") {
       window.XWAY_DICTATION.stopRecording();
     }
+    if (els.patientLastName) els.patientLastName.value = "";
+    if (els.patientFirstName) els.patientFirstName.value = "";
+    if (els.patientDob) els.patientDob.value = "";
     els.dictationInput.value = "";
     els.piiWarningBanner.style.display = "none";
     state.priorText = "";
     state.priorDate = "";
+    state.priorFileName = "";
+    state.priorRawForMatch = "";
     state.targets = [];
     state.supplementalChoices = {};
+    if (els.priorLoadedCard) els.priorLoadedCard.style.display = "none";
     els.priorInfoBadge.style.display = "none";
     els.priorInfoBadge.textContent = "";
     renderTargetsChecklist();
@@ -717,7 +934,7 @@
       if (window.XWAY_SESSION && typeof window.XWAY_SESSION.goBackToUpoint === "function") {
         window.XWAY_SESSION.goBackToUpoint();
       } else {
-        window.location.href = "[https://upoint-alpha.vercel.app/](https://upoint-alpha.vercel.app/)";
+        window.location.href = "https://upoint-alpha.vercel.app/";
       }
     });
   }
@@ -725,17 +942,17 @@
   if (els.loginForm) {
     els.loginForm.addEventListener("submit", async function (e) {
       e.preventDefault();
-      els.loginError.textContent = "";
+      if (els.loginError) els.loginError.textContent = "";
       try {
         var user = await window.XWAY_SESSION.loginWithEmailPassword(
           els.loginEmail.value.trim(),
           els.loginPassword.value
         );
         state.user = user;
-        els.loginOverlay.classList.remove("is-visible");
+        if (els.loginOverlay) els.loginOverlay.classList.remove("is-visible");
         safeFocusInput();
       } catch (err) {
-        els.loginError.textContent = err.message;
+        if (els.loginError) els.loginError.textContent = err.message;
       }
     });
   }
@@ -763,10 +980,10 @@
 
   function escapeHtml(str) {
     return String(str || "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
+      .replace(/&/g, "&")
+      .replace(/</g, "<")
+      .replace(/>/g, ">")
+      .replace(/"/g, """);
   }
 
   function setStatus(msg, isRec) {
@@ -802,15 +1019,15 @@
     window.XWAY_SESSION.resolveSession()
       .then(function (user) {
         if (!user) {
-          els.loginOverlay.classList.add("is-visible");
+          if (els.loginOverlay) els.loginOverlay.classList.add("is-visible");
           return;
         }
         state.user = user;
-        els.loginOverlay.classList.remove("is-visible");
+        if (els.loginOverlay) els.loginOverlay.classList.remove("is-visible");
         safeFocusInput();
       })
       .catch(function () {
-        els.loginOverlay.classList.add("is-visible");
+        if (els.loginOverlay) els.loginOverlay.classList.add("is-visible");
       });
   }
 })();
