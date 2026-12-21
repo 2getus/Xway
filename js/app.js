@@ -42,7 +42,7 @@
     priorText: "",
     priorDate: "",
     priorFileName: "",
-    priorRawForMatch: "", // Solo RAM locale per verifica paziente, mai inviato a Gemini
+    priorRawForMatch: "",
     targets: [],
     supplementalChoices: {},
     radsState: null,
@@ -980,10 +980,10 @@
 
   function escapeHtml(str) {
     return String(str || "")
-      .replace(/&/g, "&")
-      .replace(/</g, "<")
-      .replace(/>/g, ">")
-      .replace(/"/g, """);
+      .replace(/&/g, "&" + "amp;")
+      .replace(/</g, "&" + "lt;")
+      .replace(/>/g, "&" + "gt;")
+      .replace(/"/g, "&" + "quot;");
   }
 
   function setStatus(msg, isRec) {
