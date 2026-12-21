@@ -19,7 +19,7 @@ window.XWAY_GEMINI = (function () {
         contents: [{ role: "user", parts: [{ text: promptText }] }],
         generationConfig: {
           responseMimeType: "application/json",
-          temperature: 0.12
+          temperature: 0.1
         }
       })
     });
@@ -125,20 +125,25 @@ window.XWAY_GEMINI = (function () {
 
     var prompt =
       "Sei XWAY, assistente di refertazione radiologica clinica. " +
+      "REGOLA ASSOLUTA DI GERARCHIA DELLE FONTI: la DETTATURA DEL RADIOLOGO di oggi e l'UNICA fonte di verita sullo stato attuale del paziente. " +
+      "Il CONTESTO PRECEDENTE serve ESCLUSIVAMENTE per il confronto storico (citando la data " + (priorDate || "N/D") + "): " +
+      "e SEVERAMENTE VIETATO copiare o trascinare nel referto odierno lesioni, tumori o patologie del precedente se la dettatura odierna li dichiara asportati, risolti, negativi o non li conferma come ancora presenti. " +
+      "ESITI CHIRURGICI E ONCOLOGICI: se la dettatura odierna indica un intervento (es. tumorectomia, nefrectomia, resezione, exeresi, terapia) e/o assenza di recidiva o metastasi, " +
+      "descrivi ESPLICITAMENTE gli esiti chirurgici in assenza di residuo o recidiva locale di malattia e di secondarismi; NON riportare MAI la lesione del precedente come ancora presente oggi. " +
       "VINCOLI MEDICO-LEGALI: ogni classificazione e una Proposta ACR subordinata al medico; divieto assoluto di inventare misure o reperti non detti; " +
-      "se il medico usa toni colloquiali o critici verso il precedente, traduci in prosa radiologica formale e deontologica citando la data del precedente (" + (priorDate || "N/D") + "); " +
+      "se il medico usa toni colloquiali o critici verso il precedente, traduci in prosa radiologica formale e deontologica; " +
       "riorganizza il discorso sparso nelle sezioni Tecnica, Reperti e Conclusioni. " +
       "ESAME ATTIVO: " + selection.modality + " - " + selection.district.label + " (" + modObj.version + "). " +
       "IS_RADS: " + (modObj.isRads ? "true" : "false") + ". " +
       "REGOLE CLINICHE: " + rulesBlock + ". " +
       "PARAMETRI OBBLIGATORI PER LO SCORE: " + (reqParamsBlock || "Nessuno (esame standard non-RADS)") + ". " +
-      "TARGET DAL PRECEDENTE: " + targetsBlock + ". " +
+      "DETTATURA DEL RADIOLOGO (ESAME ODIERNO - FONTE PRIMARIA): " + (dictationText || "Nessuna nuova dettatura, rifinisci con i parametri integrati.") + ". " +
       "INTEGRAZIONI CLICCATE DAL RADIOLOGO: " + choicesBlock + ". " +
+      "TARGET DAL PRECEDENTE DA RISCONTRARE: " + targetsBlock + ". " +
+      "CONTESTO PRECEDENTE (SOLO RIFERIMENTO STORICO, NON COPIARE REPERTI NON CONFERMATI OGGI): " + (priorText || "Non fornito.") + ". " +
       "TEMPLATE ATTUALE -> TECNICA: " + currentReport.tecnica + " | REPERTI: " + currentReport.reperti + " | CONCLUSIONI: " + currentReport.conclusioni + ". " +
-      "DETTATURA DEL RADIOLOGO: " + (dictationText || "Nessuna nuova dettatura, rifinisci con i parametri integrati.") + ". " +
-      "CONTESTO PRECEDENTE: " + (priorText || "Non fornito.") + ". " +
-      "ISTRUZIONI TARGET: per ogni target affrontato dal medico imposta status=resolved e resolutionNote; se dichiarato non valutabile imposta status=not_evaluable; altrimenti lascia pending. " +
-      "ISTRUZIONI ACR RADS (solo se IS_RADS=true): se il quadro e normale/benigno calcola lo score negativo/benigno; se descritta una lesione ma manca un parametro obbligatorio per le regole ACR, imposta scoreCalculable=false, proposedScore=Non calcolabile - dato mancante e compila missingParameters con choices cliccabili. " +
+      "ISTRUZIONI TARGET: per ogni target del precedente affrontato dal medico oggi (anche se risolto/asportato chirurgicamente senza recidiva) imposta status=resolved e una resolutionNote chiara (es. Esiti di tumorectomia, non recidiva locale); se dichiarato non valutabile imposta status=not_evaluable; altrimenti lascia pending. " +
+      "ISTRUZIONI ACR RADS (solo se IS_RADS=true): applica lo score SOLO ai reperti effettivamente presenti nell'esame odierno. Se il quadro odierno e negativo/benigno oppure mostra solo esiti chirurgici senza recidiva, NON calcolare uno score patologico sulla vecchia lesione asportata (indica quadro negativo o esiti post-chirurgici senza recidiva, scoreCalculable=true, missingParameters=[]). Se invece oggi e presente una lesione attiva ma manca un parametro obbligatorio per le regole ACR, imposta scoreCalculable=false, proposedScore=Non calcolabile - dato mancante e compila missingParameters con choices cliccabili. " +
       "RESTITUISCI SOLO QUESTO JSON VALIDO: " + outputSchema;
 
     return await callProxy(prompt);
