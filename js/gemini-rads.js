@@ -15,7 +15,7 @@ window.XWAY_GEMINI = (function () {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        model: CFG.geminiModel || "gemini-2.5-flash",
+        model: CFG.geminiModel || "gemini-3.5-flash-lite",
         contents: [{ role: "user", parts: [{ text: promptText }] }],
         generationConfig: {
           responseMimeType: "application/json",
