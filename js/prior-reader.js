@@ -1,22 +1,29 @@
 window.XWAY_PRIOR_READER = (function () {
-  const CFG = window.XWAY_CONFIG || {};
+  var PDF_WORKER_CDN =
+    "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 
   async function extractFromPdf(file) {
     if (!window.pdfjsLib) {
-      throw new Error("Libreria locale /lib/pdf.min.js non caricata. Incolla il testo del precedente nell'area dedicata.");
+      throw new Error(
+        "Libreria PDF.js non caricata. Ricarica la pagina o usa 'Incolla testo'."
+      );
     }
+
     if (window.pdfjsLib.GlobalWorkerOptions) {
-      window.pdfjsLib.GlobalWorkerOptions.workerSrc = CFG.pdfWorkerPath || "/lib/pdf.worker.min.js";
+      var currentSrc = window.pdfjsLib.GlobalWorkerOptions.workerSrc || "";
+      if (!currentSrc || currentSrc.indexOf("http") !== 0) {
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDF_WORKER_CDN;
+      }
     }
 
-    const arrayBuffer = await file.arrayBuffer();
-    const pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
-    const pagesText = [];
+    var arrayBuffer = await file.arrayBuffer();
+    var pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+    var pagesText = [];
 
-    for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
-      const page = await pdf.getPage(pageNum);
-      const content = await page.getTextContent();
-      const strings = (content.items || []).map(function (item) {
+    for (var pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+      var page = await pdf.getPage(pageNum);
+      var content = await page.getTextContent();
+      var strings = (content.items || []).map(function (item) {
         return item && item.str ? item.str : "";
       });
       pagesText.push(strings.join(" "));
@@ -27,37 +34,53 @@ window.XWAY_PRIOR_READER = (function () {
 
   async function extractFromDocx(file) {
     if (!window.mammoth || typeof window.mammoth.extractRawText !== "function") {
-      throw new Error("Libreria locale /lib/mammoth.browser.min.js non caricata. Incolla il testo del precedente nell'area dedicata.");
+      throw new Error(
+        "Libreria lettura DOCX non caricata. Converti in PDF oppure usa 'Incolla testo'."
+      );
     }
-    const arrayBuffer = await file.arrayBuffer();
-    const result = await window.mammoth.extractRawText({ arrayBuffer: arrayBuffer });
+    var arrayBuffer = await file.arrayBuffer();
+    var result = await window.mammoth.extractRawText({ arrayBuffer: arrayBuffer });
     return String((result && result.value) || "").trim();
   }
 
   async function readAndAnonymizeFile(file) {
     if (!file) throw new Error("Nessun file selezionato.");
-    const name = String(file.name || "").toLowerCase();
-    let rawText = "";
+    var name = String(file.name || "").toLowerCase();
+    var rawText = "";
 
     if (name.endsWith(".pdf") || file.type === "application/pdf") {
       rawText = await extractFromPdf(file);
-    } else if (name.endsWith(".docx") || file.type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document") {
+    } else if (
+      name.endsWith(".docx") ||
+      file.type ===
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    ) {
       rawText = await extractFromDocx(file);
     } else if (name.endsWith(".txt") || file.type.indexOf("text/") === 0) {
       rawText = await file.text();
     } else {
-      throw new Error("Formato non supportato. Usa .pdf, .docx, .txt oppure incolla il testo.");
+      throw new Error(
+        "Formato non supportato. Usa .pdf, .docx, .txt oppure incolla il testo."
+      );
     }
 
     if (!rawText) {
-      throw new Error("Il documento sembra vuoto o è una scansione immagine priva di testo selezionabile.");
+      throw new Error(
+        "Il documento sembra vuoto o è una scansione immagine priva di testo selezionabile."
+      );
     }
 
-    const anonymized = window.XWAY_PRIVACY
-      ? window.XWAY_PRIVACY.anonymizeClinicalText(rawText, { preserveExamDate: true })
+    var anonymized = window.XWAY_PRIVACY
+      ? window.XWAY_PRIVACY.anonymizeClinicalText(rawText, {
+          preserveExamDate: true
+        })
       : { cleanText: rawText, examDate: "", redactionsCount: 0, flaggedNames: [] };
 
-    return Object.assign({ fileName: file.name }, anonymized);
+    // rawText resta solo in RAM locale per la verifica paziente e non viene mai inviato a Gemini
+    return Object.assign(
+      { fileName: file.name, rawText: rawText },
+      anonymized
+    );
   }
 
   return {
