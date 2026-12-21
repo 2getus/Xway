@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>XWAY — Refertazione Radiologica Veloce</title>
-  <link rel="stylesheet" href="css/darkroom.css?v=2.3" />
+  <link rel="stylesheet" href="css/darkroom.css?v=2.4" />
 </head>
 <body data-theme="blackboard">
   <!-- BARRA DIAGNOSTICA VISIBILE SOLO IN CASO DI FILE MANCANTE SU GITHUB/VERCEL -->
@@ -197,7 +197,7 @@
         </div>
         <input type="file" id="priorFileInput" accept=".pdf,.docx,.txt,application/pdf,text/plain" style="display:none;" />
 
-        <!-- SCHEDA FILE CARICATO + MATCH PAZIENTE -->
+        <!-- SCHEDA FILE CARICATO + MATCH PAZIENTE + PULSANTE ANALIZZA -->
         <div id="priorLoadedCard" style="display:none;margin-top:6px;padding:9px 10px;border-radius:10px;border:1px solid var(--border-strong);background:var(--bg-elevated);">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
             <div style="font-size:12px;font-weight:700;color:var(--text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
@@ -206,11 +206,19 @@
             <button type="button" class="mini-chip-btn" id="priorRemoveBtn" title="Rimuovi file caricato">✕ Rimuovi</button>
           </div>
           <div id="priorMatchBadge" style="margin-top:6px;font-size:11.5px;font-weight:700;padding:6px 8px;border-radius:7px;"></div>
+          <button
+            type="button"
+            class="btn-primary-amber"
+            id="priorAnalyzeBtn"
+            style="display:none;margin-top:8px;padding:8px 12px;font-size:12.5px;width:100%;"
+          >
+            🔍 Analizza documentazione
+          </button>
         </div>
 
         <div id="priorPasteAreaWrap" style="display:none;margin-top:8px;">
           <textarea id="priorPasteInput" rows="3" class="dictation-textarea" style="min-height:74px;font-size:12.5px;" placeholder="Incolla qui il testo del referto precedente..."></textarea>
-          <button type="button" class="btn-primary-amber" id="priorAnalyzePasteBtn" style="margin-top:6px;padding:7px 12px;font-size:12px;width:100%;">Estrai target (anonimizzazione locale)</button>
+          <button type="button" class="btn-primary-amber" id="priorAnalyzePasteBtn" style="margin-top:6px;padding:7px 12px;font-size:12px;width:100%;">Carica testo per verifica</button>
         </div>
         <div class="prior-info-badge" id="priorInfoBadge" style="display:none;"></div>
       </div>
@@ -294,31 +302,40 @@
 
   <div class="copy-toast" id="copyFlashToast"></div>
 
+  <!-- LIBRERIA PDF.JS (LETTURA PDF 100% LOCALE NEL BROWSER) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script>
+    if (window.pdfjsLib && window.pdfjsLib.GlobalWorkerOptions) {
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+        "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    }
+  </script>
+
   <!-- MODULI CORE XWAY -->
-  <script src="js/config.js?v=2.3"></script>
-  <script src="js/session.js?v=2.3"></script>
-  <script src="js/privacy-guard.js?v=2.3"></script>
-  <script src="js/prior-reader.js?v=2.3"></script>
-  <script src="js/dictation.js?v=2.3"></script>
-  <script src="js/contrast-helper.js?v=2.3"></script>
+  <script src="js/config.js?v=2.4"></script>
+  <script src="js/session.js?v=2.4"></script>
+  <script src="js/privacy-guard.js?v=2.4"></script>
+  <script src="js/prior-reader.js?v=2.4"></script>
+  <script src="js/dictation.js?v=2.4"></script>
+  <script src="js/contrast-helper.js?v=2.4"></script>
 
   <!-- CATALOGO ACR RADS + TEMPLATE NON-RADS -->
-  <script src="rads/pirads.js?v=2.3"></script>
-  <script src="rads/lirads.js?v=2.3"></script>
-  <script src="rads/birads.js?v=2.3"></script>
-  <script src="rads/tirads.js?v=2.3"></script>
-  <script src="rads/orads.js?v=2.3"></script>
-  <script src="rads/bosniak.js?v=2.3"></script>
-  <script src="rads/lungrads.js?v=2.3"></script>
-  <script src="rads/crads.js?v=2.3"></script>
-  <script src="rads/general-ct.js?v=2.3"></script>
-  <script src="rads/general-mri.js?v=2.3"></script>
-  <script src="rads/general-us.js?v=2.3"></script>
-  <script src="rads/general-rx.js?v=2.3"></script>
-  <script src="rads/index.js?v=2.3"></script>
+  <script src="rads/pirads.js?v=2.4"></script>
+  <script src="rads/lirads.js?v=2.4"></script>
+  <script src="rads/birads.js?v=2.4"></script>
+  <script src="rads/tirads.js?v=2.4"></script>
+  <script src="rads/orads.js?v=2.4"></script>
+  <script src="rads/bosniak.js?v=2.4"></script>
+  <script src="rads/lungrads.js?v=2.4"></script>
+  <script src="rads/crads.js?v=2.4"></script>
+  <script src="rads/general-ct.js?v=2.4"></script>
+  <script src="rads/general-mri.js?v=2.4"></script>
+  <script src="rads/general-us.js?v=2.4"></script>
+  <script src="rads/general-rx.js?v=2.4"></script>
+  <script src="rads/index.js?v=2.4"></script>
 
-  <script src="js/gemini-rads.js?v=2.3"></script>
-  <script src="js/app.js?v=2.3"></script>
+  <script src="js/gemini-rads.js?v=2.4"></script>
+  <script src="js/app.js?v=2.4"></script>
 
   <script>
     if (!window.__xwayAppBooted) {
