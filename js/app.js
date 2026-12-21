@@ -1,6 +1,6 @@
 (function () {
   window.__xwayAppBooted = true;
-  window.XWAY_APP_VERSION = "1.0.5";
+  window.XWAY_APP_VERSION = "1.0.6";
 
   var NL = String.fromCharCode(10);
   var CR = String.fromCharCode(13);
@@ -42,6 +42,9 @@
     priorText: "",
     priorDate: "",
     priorFileName: "",
+    priorFileSize: "",
+    priorLoadError: "",
+    priorIsLoading: false,
     priorRawForMatch: "",
     targets: [],
     supplementalChoices: {},
@@ -175,8 +178,16 @@
   }
 
   /* =========================================================
-   * VERIFICA PAZIENTE 100% LOCALE (SOLO RAM, MAI INVIATA AI)
+   * VERIFICA PAZIENTE 100% LOCALE + ALLEGATO STILE EMAIL
    * ========================================================= */
+  function formatFileSize(bytes) {
+    var b = Number(bytes || 0);
+    if (!b) return "";
+    if (b < 1024) return b + " B";
+    if (b < 1024 * 1024) return Math.round(b / 1024) + " KB";
+    return (b / (1024 * 1024)).toFixed(1) + " MB";
+  }
+
   function normalizeForMatch(str) {
     return String(str || "")
       .toLowerCase()
@@ -238,7 +249,26 @@
     }
 
     els.priorLoadedCard.style.display = "block";
-    if (els.priorFileName) els.priorFileName.textContent = state.priorFileName;
+    if (els.priorFileName) {
+      var label = state.priorFileName + (state.priorFileSize ? " (" + state.priorFileSize + ")" : "");
+      els.priorFileName.textContent = label;
+    }
+
+    if (state.priorIsLoading) {
+      els.priorMatchBadge.style.background = "rgba(59, 130, 246, 0.14)";
+      els.priorMatchBadge.style.border = "1px solid rgba(59, 130, 246, 0.45)";
+      els.priorMatchBadge.style.color = "#60a5fa";
+      els.priorMatchBadge.textContent = "⏳ Allegato ricevuto — lettura e anonimizzazione locale in corso...";
+      return;
+    }
+
+    if (state.priorLoadError) {
+      els.priorMatchBadge.style.background = "rgba(239, 68, 68, 0.16)";
+      els.priorMatchBadge.style.border = "1px solid rgba(239, 68, 68, 0.55)";
+      els.priorMatchBadge.style.color = "#f87171";
+      els.priorMatchBadge.textContent = "⚠️ Impossibile leggere il testo del file: " + state.priorLoadError + " (usa 'Incolla testo' se è un PDF scansionato).";
+      return;
+    }
 
     var last = normalizeForMatch(els.patientLastName && els.patientLastName.value);
     var first = normalizeForMatch(els.patientFirstName && els.patientFirstName.value);
@@ -249,7 +279,7 @@
       els.priorMatchBadge.style.border = "1px solid rgba(250, 204, 21, 0.45)";
       els.priorMatchBadge.style.color = "var(--accent-amber)";
       els.priorMatchBadge.textContent =
-        "📄 File caricato — inserisci Cognome/Nome o Data di nascita sopra per verificare il paziente.";
+        "📎 Allegato caricato — inserisci Cognome, Nome o Data di nascita sopra per convalidare il paziente.";
       return;
     }
 
@@ -285,7 +315,7 @@
       els.priorMatchBadge.style.border = "1px solid rgba(34, 197, 94, 0.45)";
       els.priorMatchBadge.style.color = "#4ade80";
       els.priorMatchBadge.textContent =
-        "✅ Match paziente confermato (" + matchedLabels.join(" + ") + ").";
+        "✅ Convalida paziente OK (" + matchedLabels.join(" + ") + ").";
     } else if (someMatch) {
       els.priorMatchBadge.style.background = "rgba(250, 204, 21, 0.14)";
       els.priorMatchBadge.style.border = "1px solid rgba(250, 204, 21, 0.45)";
@@ -301,7 +331,7 @@
       els.priorMatchBadge.style.border = "1px solid rgba(239, 68, 68, 0.55)";
       els.priorMatchBadge.style.color = "#f87171";
       els.priorMatchBadge.textContent =
-        "🚨 ATTENZIONE: i dati del paziente non risultano nel file caricato! Controlla o rimuovi il file.";
+        "🚨 ATTENZIONE: i dati del paziente non risultano nell'allegato! Controlla o rimuovi il file.";
     }
   }
 
@@ -314,6 +344,9 @@
     state.priorText = "";
     state.priorDate = "";
     state.priorFileName = "";
+    state.priorFileSize = "";
+    state.priorLoadError = "";
+    state.priorIsLoading = false;
     state.priorRawForMatch = "";
     state.targets = [];
     if (els.priorLoadedCard) els.priorLoadedCard.style.display = "none";
@@ -323,7 +356,7 @@
     }
     renderTargetsChecklist();
     updateCopyButtonLock();
-    setStatus("Referto precedente rimosso.", false);
+    setStatus("Allegato precedente rimosso.", false);
   }
 
   if (els.priorRemoveBtn) {
@@ -512,25 +545,40 @@
   }
 
   /* =========================================================
-   * LETTURA PRECEDENTE + VERIFICA PAZIENTE + TARGETS
+   * LETTURA PRECEDENTE + FEEDBACK IMMEDIATO ALLEGATO
    * ========================================================= */
   async function handlePriorFile(file) {
     if (!file) return;
-    setStatus("Lettura, verifica paziente e anonimizzazione locale in corso...", false);
-    try {
-      if (!window.XWAY_PRIOR_READER) {
-        throw new Error("Modulo lettura file non disponibile: usa 'Incolla testo'.");
-      }
-      var localRaw = await extractLocalRawTextFromFile(file);
-      var res = await window.XWAY_PRIOR_READER.readAndAnonymizeFile(file);
 
-      state.priorFileName = file.name || "File caricato";
+    // Mostra SUBITO il riquadro allegato stile email
+    state.priorFileName = file.name || "File allegato";
+    state.priorFileSize = formatFileSize(file.size);
+    state.priorLoadError = "";
+    state.priorIsLoading = true;
+    state.priorRawForMatch = "";
+    updatePatientMatchUI();
+    showToast("Allegato ricevuto: " + state.priorFileName);
+    setStatus("Lettura, verifica paziente e anonimizzazione locale in corso...", false);
+
+    try {
+      var localRaw = await extractLocalRawTextFromFile(file);
+      state.priorRawForMatch = localRaw;
+
+      if (!window.XWAY_PRIOR_READER) {
+        throw new Error("Modulo lettura file non caricato.");
+      }
+
+      var res = await window.XWAY_PRIOR_READER.readAndAnonymizeFile(file);
+      state.priorIsLoading = false;
       state.priorRawForMatch = (res && res.rawText ? res.rawText : "") + " " + localRaw;
       updatePatientMatchUI();
 
       await ingestAnonymizedPrior(res.cleanText, res.examDate, res.redactionsCount);
     } catch (err) {
-      setStatus("Errore lettura precedente: " + err.message, false);
+      state.priorIsLoading = false;
+      state.priorLoadError = err && err.message ? err.message : "Errore lettura file";
+      updatePatientMatchUI();
+      setStatus("Errore lettura allegato: " + state.priorLoadError, false);
     }
   }
 
@@ -541,10 +589,10 @@
     els.priorInfoBadge.textContent =
       "Precedente del " +
       state.priorDate +
-      " caricato in memoria effimera" +
-      (redactionsCount > 0 ? " (" + redactionsCount + " dati anagrafici oscurati localmente)" : "");
+      " pronto per Gemini" +
+      (redactionsCount > 0 ? " (" + redactionsCount + " dati sensibili oscurati localmente)" : "");
 
-    setStatus("Estrazione target clinici da rivalutare dal precedente...", false);
+    setStatus("Estrazione target clinici preliminari dal precedente...", false);
     try {
       var extracted = await window.XWAY_GEMINI.extractPriorTargets(
         state.priorText,
@@ -555,10 +603,10 @@
       state.targets = extracted.targets || [];
       renderTargetsChecklist();
       updateCopyButtonLock();
-      setStatus("Checklist del precedente pronta (" + state.targets.length + " target da riscontrare).", false);
+      setStatus("Checklist preliminare pronta (" + state.targets.length + " target da valutare).", false);
       safeFocusInput();
     } catch (err) {
-      setStatus("Errore analisi precedente: " + err.message, false);
+      setStatus("Errore estrazione target da Gemini: " + err.message, false);
     }
   }
 
@@ -687,6 +735,9 @@
       if (!raw) return;
 
       state.priorFileName = "Testo incollato";
+      state.priorFileSize = raw.length + " caratteri";
+      state.priorLoadError = "";
+      state.priorIsLoading = false;
       state.priorRawForMatch = raw;
       updatePatientMatchUI();
 
@@ -913,6 +964,9 @@
     state.priorText = "";
     state.priorDate = "";
     state.priorFileName = "";
+    state.priorFileSize = "";
+    state.priorLoadError = "";
+    state.priorIsLoading = false;
     state.priorRawForMatch = "";
     state.targets = [];
     state.supplementalChoices = {};
