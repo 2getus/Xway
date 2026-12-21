@@ -6,7 +6,7 @@ window.XWAY_CONFIG = {
 
   // Proxy serverless Vercel verso Gemini
   geminiProxyUrl: "/api/gemini",
-  geminiModel: "gemini-2.5-flash",
+  geminiModel: "gemini-3.5-flash-lite",
 
   // URL di ritorno verso Upoint
   upointReturnUrl: "https://upoint-alpha.vercel.app/"
