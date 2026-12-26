@@ -18,6 +18,15 @@ window.XWAY_TEMPLATES_INDEX = (function () {
     });
   }
 
+  function getForModalityAndCategory(modality, category) {
+    const list = getForModality(modality);
+    if (!category || String(category).toUpperCase() === "ALL") return list;
+    const catKey = String(category).toUpperCase();
+    return list.filter(function (tpl) {
+      return String(tpl.category || "").toUpperCase() === catKey;
+    });
+  }
+
   function getIndications(templateKey) {
     const tpl = getById(templateKey);
     if (!tpl || !tpl.indications) return [];
@@ -49,6 +58,7 @@ window.XWAY_TEMPLATES_INDEX = (function () {
     register: register,
     getById: getById,
     getForModality: getForModality,
+    getForModalityAndCategory: getForModalityAndCategory,
     getIndications: getIndications,
     resolvePromptRules: resolvePromptRules
   };
