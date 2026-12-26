@@ -1,6 +1,6 @@
 (function () {
   window.__xwayAppBooted = true;
-  window.XWAY_APP_VERSION = "2.0.7";
+  window.XWAY_APP_VERSION = "2.0.8";
 
   var NL = String.fromCharCode(10);
   var CR = String.fromCharCode(13);
@@ -160,6 +160,15 @@
   ];
 
   var MOD_ORDER = { RX: 1, RMN: 2, TC: 3, ETG: 4 };
+
+  function digerenteSubOrder(exam) {
+    var s = String((exam.id || "") + " " + (exam.label || "")).toLowerCase();
+    if (/addome/.test(s)) return 1;
+    if (/fegato|ceus|hcc|shearwave|lirads|colangio/.test(s)) return 2;
+    if (/pancreas|wirsung/.test(s)) return 3;
+    if (/entero|retto|colon|crads/.test(s)) return 4;
+    return 9;
+  }
 
   var FALLBACK_ITEMS = [
     { modality: "RMN", id: "rm_prostata", label: "RM Prostata Multiparametrica", badge: "PI-RADS v2.1", hasContrast: true },
@@ -461,7 +470,13 @@
       .filter(currentGroup.match)
       .slice()
       .sort(function (a, b) {
-        return (MOD_ORDER[a.modality] || 99) - (MOD_ORDER[b.modality] || 99);
+        var modDiff = (MOD_ORDER[a.modality] || 99) - (MOD_ORDER[b.modality] || 99);
+        if (modDiff !== 0) return modDiff;
+        if (currentGroup.id === "digerente") {
+          var subDiff = digerenteSubOrder(a) - digerenteSubOrder(b);
+          if (subDiff !== 0) return subDiff;
+        }
+        return String(a.label || "").localeCompare(String(b.label || ""));
       });
 
     var availableMods = [];
