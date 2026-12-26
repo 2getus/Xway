@@ -1,217 +1,271 @@
 window.XWAY_CONTRAST = (function () {
-  const ORGAN_PHASE_PROTOCOLS = {
-    TC: {
-      rene: {
-        label: "TC Rene / Uro-TC",
-        mlPerKg: 1.4,
-        maxVolume: 130,
-        flowRate: "3.5–4.0 ml/s",
-        cannula: ">= 18G",
-        phases: "Basale + Corticomidollare (~30–35 s o bolus tracking) + Nefrografica (~90–100 s) + Escretoria/tardiva (~7–10 min)",
-        tecnicaText:
-          "Esame TC dell'addome eseguito prima e dopo somministrazione e.v. di {VOL} ml di mezzo di contrasto organo-iodato ad alta concentrazione (flusso {FLOW}), con acquisizioni in fase basale, corticomidollare, nefrografica ed escretoria tardiva."
-      },
-      fegato: {
-        label: "TC Fegato Trifasica",
-        mlPerKg: 1.5,
-        maxVolume: 140,
-        flowRate: "4.0–4.5 ml/s",
-        cannula: ">= 18G",
-        phases: "Basale + Arteriosa tardiva (~35 s / +15 s da bolus tracking) + Portale (~70 s) + Tardiva (~3–5 min)",
-        tecnicaText:
-          "Esame TC dell'addome eseguito prima e dopo somministrazione e.v. di {VOL} ml di mezzo di contrasto organo-iodato (flusso {FLOW}), mediante studio multifasico dedicato (basale, arteriosa tardiva, venosa portale e tardiva)."
-      },
-      polmone: {
-        label: "TC Torace / Angio-TC",
-        mlPerKg: 1.1,
-        maxVolume: 100,
-        flowRate: "3.5–4.0 ml/s (4.5 ml/s se Angio-TC)",
-        cannula: ">= 18G",
-        phases: "Fase venosa toracica (~45–55 s) oppure Bolus tracking su tronco polmonare / aorta",
-        tecnicaText:
-          "Esame TC del torace eseguito durante infusione e.v. di {VOL} ml di mezzo di contrasto organo-iodato (flusso {FLOW}), integrato da ricostruzioni multiplanari (MPR) e MIP."
-      },
-      colon: {
-        label: "Colon-TC (Colonscopia Virtuale)",
-        mlPerKg: 1.2,
-        maxVolume: 110,
-        flowRate: "3.0–3.5 ml/s",
-        cannula: ">= 20G",
-        phases: "Acquisizione supina (basale low-dose o post-mdc) + Acquisizione prona in fase portale (~70 s)",
-        tecnicaText:
-          "Colon-TC eseguita previa preparazione intestinale e distensione colica con CO2, con acquisizioni in decubito prono e supino completate dopo somministrazione e.v. di {VOL} ml di mezzo di contrasto organo-iodato (flusso {FLOW}) in fase venosa portale."
-      },
-      generale_tc: {
-        label: "TC Torace-Addome / Generale",
-        mlPerKg: 1.3,
-        maxVolume: 125,
-        flowRate: "3.0–3.5 ml/s",
-        cannula: ">= 20G",
-        phases: "Eventuale basale + Fase venosa portale (~70–80 s) + Eventuale tardiva (~3–5 min)",
-        tecnicaText:
-          "Esame TC eseguito prima e dopo somministrazione e.v. di {VOL} ml di mezzo di contrasto organo-iodato (flusso {FLOW}), con acquisizione in fase venosa portale ed eventuali scansioni tardive."
-      }
-    },
-    RMN: {
-      prostata: {
-        label: "RMN Prostata Multiparametrica",
-        mlPerKg: 0.2,
-        maxVolume: 20,
-        flowRate: "2.5–3.0 ml/s",
-        cannula: ">= 20G",
-        phases: "T2W (3 piani) + DWI (b-values alti >= 1400 s/mm² + mappa ADC) + DCE dinamica ad alta risoluzione temporale (<= 10–15 s)",
-        tecnicaText:
-          "Esame RM della prostata eseguito con sequenze morfologiche T2-pesate nei tre piani dello spazio, sequenze pesate in diffusione (DWI con mappa ADC) e studio dinamico perfusivo (DCE) dopo somministrazione e.v. di {VOL} ml di mezzo di contrasto paramagnetico (flusso {FLOW})."
-      },
-      fegato_rm: {
-        label: "RMN Fegato (Epatospecifico / Extracellulare)",
-        mlPerKg: 0.2,
-        maxVolume: 20,
-        flowRate: "2.0–2.5 ml/s",
-        cannula: ">= 20G",
-        phases: "T1 in/out-of-phase, T2, DWI + Dinamica T1 FS (arteriosa ~25–30 s, portale ~65–70 s, transizionale/tardiva ~3 min) + Eventuale epatobiliare (~20 min)",
-        tecnicaText:
-          "Esame RM dell'addome superiore eseguito con sequenze T1 in/out-of-phase, T2-pesate, DWI e studio dinamico trifasico dopo somministrazione e.v. di {VOL} ml di mezzo di contrasto paramagnetico (flusso {FLOW}), completato da fase tardiva/epatobiliare."
-      },
-      mammella_rm: {
-        label: "RMN Mammella Bilaterale",
-        mlPerKg: 0.2,
-        maxVolume: 20,
-        flowRate: "2.0–2.5 ml/s",
-        cannula: ">= 20G",
-        phases: "T2 STIR + DWI + Dinamica T1 3D FS (pre-mdc + 5 acquisizioni post-mdc ogni ~60 s con sottrazione d'immagine e curve I/T)",
-        tecnicaText:
-          "Esame RM delle mammelle eseguito con bobina dedicata in decubito prono mediante sequenze T2-STIR, DWI e studio dinamico 3D T1-pesato prima e dopo somministrazione e.v. di {VOL} ml di mezzo di contrasto paramagnetico (flusso {FLOW}), con elaborazione delle immagini sottratte e delle curve intensità/tempo."
-      },
-      rene_rm: {
-        label: "RMN Rene",
-        mlPerKg: 0.2,
-        maxVolume: 20,
-        flowRate: "2.0–2.5 ml/s",
-        cannula: ">= 20G",
-        phases: "T2 HASTE, T1 in/out-of-phase, DWI + Dinamica T1 FS (corticomidollare ~30 s, nefrografica ~90 s, escretoria ~5–7 min)",
-        tecnicaText:
-          "Esame RM dei reni eseguito con sequenze morfologiche T1 in/out-of-phase, T2-pesate, DWI e studio dinamico corticomidollare, nefrografico ed escretorio dopo somministrazione e.v. di {VOL} ml di mezzo di contrasto paramagnetico (flusso {FLOW})."
-      },
-      ovaio_rm: {
-        label: "RMN Pelvi Femminile (O-RADS MRI)",
-        mlPerKg: 0.2,
-        maxVolume: 20,
-        flowRate: "2.0–2.5 ml/s",
-        cannula: ">= 20G",
-        phases: "T2W (3 piani), T1W +/- FS, DWI (b >= 1000) + Dinamica T1 perfusiva per confronto curva lesione vs miometrio",
-        tecnicaText:
-          "Esame RM della pelvi eseguito con sequenze T2-pesate multiplanari, T1-pesate con e senza soppressione del tessuto adiposo, DWI e studio dinamico perfusivo dopo somministrazione e.v. di {VOL} ml di mezzo di contrasto paramagnetico (flusso {FLOW})."
-      },
-      generale_rm: {
-        label: "RMN Distrettuale con MdC",
-        mlPerKg: 0.2,
-        maxVolume: 20,
-        flowRate: "2.0 ml/s",
-        cannula: ">= 20G",
-        phases: "Sequenze morfologiche basali T1/T2/DWI + Acquisizioni T1 FS post-contrastografiche multiplanari",
-        tecnicaText:
-          "Esame RM eseguito con sequenze morfologiche multiplanari T1- e T2-pesate, pesate in diffusione (DWI) e acquisizioni T1-pesate con soppressione del grasso prima e dopo somministrazione e.v. di {VOL} ml di mezzo di contrasto paramagnetico (flusso {FLOW})."
-      }
-    }
-  };
+  var VERSION = "2.0.0";
 
-  // Formula CKD-EPI 2021 (senza fattore razziale)
-  function calculateCkdEpi2021(creatinineMgDl, ageYears, sex) {
-    const scr = Number(creatinineMgDl);
-    const age = Number(ageYears);
-    if (!scr || scr <= 0 || !age || age < 18) return null;
+  /* Calcolo eGFR con formula CKD-EPI 2021 (creatinina in mg/dL, senza fattore razza) */
+  function computeEgfrCkdEpi2021(creatinineMgDl, ageYears, sex) {
+    var cr = parseFloat(creatinineMgDl);
+    var age = parseFloat(ageYears);
+    if (!cr || cr <= 0 || !age || age < 18) return null;
 
-    const isFemale = String(sex || "").toUpperCase() === "F";
-    const kappa = isFemale ? 0.7 : 0.9;
-    const alpha = isFemale ? -0.241 : -0.302;
-    const sexMultiplier = isFemale ? 1.012 : 1.0;
+    var isFemale = String(sex || "M").toUpperCase() === "F";
+    var kappa = isFemale ? 0.7 : 0.9;
+    var alpha = isFemale ? -0.241 : -0.302;
+    var sexFactor = isFemale ? 1.012 : 1.0;
 
-    const ratio = scr / kappa;
-    const minPart = Math.pow(Math.min(ratio, 1), alpha);
-    const maxPart = Math.pow(Math.max(ratio, 1), -1.2);
-    const egfr = 142 * minPart * maxPart * Math.pow(0.9938, age) * sexMultiplier;
-
+    var ratio = cr / kappa;
+    var minPart = Math.min(ratio, 1);
+    var maxPart = Math.max(ratio, 1);
+    var egfr = 142 * Math.pow(minPart, alpha) * Math.pow(maxPart, -1.2) * Math.pow(0.9938, age) * sexFactor;
     return Math.round(egfr);
   }
 
-  function evaluateRenalSafety(egfrValue, modality) {
-    const val = Number(egfrValue);
-    if (isNaN(val) || val <= 0) {
+  function evaluateRenalSafety(egfr, modality) {
+    var mod = String(modality || "TC").toUpperCase();
+
+    if (egfr === null || isNaN(egfr)) {
       return {
         level: "neutral",
         badge: "eGFR non inserito",
-        note: "Inserisci creatinina, età e sesso (oppure eGFR diretto) per la valutazione ESUR/SIRM."
+        note: "Inserisci creatinina + età (o eGFR diretto) per la stratificazione del rischio renale."
       };
     }
 
-    const isMri = String(modality || "").toUpperCase() === "RMN";
-
-    if (val >= 45) {
+    if (mod === "ETG") {
       return {
-        level: "green",
-        badge: "eGFR " + val + " ml/min — Verde (>= 45)",
-        note: isMri
-          ? "Funzione renale conservata: somministrazione standard di gadolinio macrociclico consentita."
-          : "Funzione renale adeguata: basso rischio di nefropatia da mezzo di contrasto iodato."
+        level: "safe",
+        badge: "CEUS — Nessuna nefrotossicità",
+        note: "eGFR " + egfr + " ml/min: le microbolle ecografiche non sono nefrotossiche (eliminazione polmonare)."
       };
     }
 
-    if (val >= 30) {
+    if (mod === "RMN") {
+      if (egfr >= 60) {
+        return {
+          level: "safe",
+          badge: "eGFR " + egfr + " — OK (Gadolinio)",
+          note: "Funzione renale conservata. Preferire agente macrociclico (es. gadobutrolo / gadoterato)."
+        };
+      }
+      if (egfr >= 30) {
+        return {
+          level: "caution",
+          badge: "eGFR " + egfr + " — Attenzione",
+          note: "Utilizzare esclusivamente Gd macrociclico alla dose minima diagnostica (0.1 mmol/kg)."
+        };
+      }
       return {
-        level: "amber",
-        badge: "eGFR " + val + " ml/min — Attenzione (30–44)",
-        note: isMri
-          ? "Riduzione moderata: preferire agente macrociclico a basso rischio NSF alla dose minima efficace."
-          : "Rischio intermedio (ESUR/SIRM): valutare idratazione preventiva e minimizzare il volume di iodio."
+        level: "alert",
+        badge: "eGFR " + egfr + " — Alto rischio",
+        note: "IRC severa (<30): valutare alternative senza MdC; se indispensabile, solo Gd macrociclico dopo valutazione clinica."
       };
     }
 
+    /* TC (Iodato) */
+    if (egfr >= 45) {
+      return {
+        level: "safe",
+        badge: "eGFR " + egfr + " — OK (TC)",
+        note: "Basso rischio di nefropatia da MdC iodato. Metformina generalmente proseguibile se eGFR >= 45."
+      };
+    }
+    if (egfr >= 30) {
+      return {
+        level: "caution",
+        badge: "eGFR " + egfr + " — Rischio moderato",
+        note: "Considerare idratazione e.v. profilattica (soluzione fisiologica), dose minima efficace e verifica metformina."
+      };
+    }
     return {
-      level: "red",
-      badge: "eGFR " + val + " ml/min — Alto Rischio (< 30)",
-      note: isMri
-        ? "Insufficienza renale severa: evitare gadolinio se non strettamente indispensabile (solo macrociclici gruppo II previo consenso)."
-        : "Alto rischio di danno renale acuto post-contrastografico: valutare esame senza mdc o alternativa diagnostica, idratazione e consenso."
+      level: "alert",
+      badge: "eGFR " + egfr + " — Rischio elevato",
+      note: "IRC severa (<30): valutare esame alternativo senza MdC, idratazione e.v. stretta e sospensione metformina (48h) secondo protocollo locale."
     };
   }
 
-  function computeProtocol(params) {
-    const p = params || {};
-    const mod = String(p.modality || "TC").toUpperCase();
-    const dist = String(p.district || "").toLowerCase();
-    const weight = Number(p.weightKg) || 75;
-    const directEgfr = Number(p.directEgfr);
-    const egfr = directEgfr > 0 ? Math.round(directEgfr) : calculateCkdEpi2021(p.creatinine, p.age, p.sex);
+  /* Protocolli dedicati per singolo esame */
+  function getExamProtocol(modality, districtId, weightKg) {
+    var mod = String(modality || "TC").toUpperCase();
+    var id = String(districtId || "").toLowerCase();
+    var w = Math.max(30, Math.min(180, parseFloat(weightKg) || 75));
 
-    const modProtocols = ORGAN_PHASE_PROTOCOLS[mod] || ORGAN_PHASE_PROTOCOLS.TC;
-    const proto = modProtocols[dist] || (mod === "RMN" ? modProtocols.generale_rm : modProtocols.generale_tc);
+    /* -------- CEUS (LI-RADS CEUS v2027) -------- */
+    if (id.indexOf("ceus") !== -1 || (mod === "ETG" && id.indexOf("fegato") !== -1)) {
+      return {
+        agent: "Microbolle (BPA es. zolfo esafluoruro / perflutren o KCA perfluorobutano)",
+        volumeMl: "1.2 - 2.4",
+        flowRate: "Bolo manuale in 2-3 s",
+        cannula: ">= 20G",
+        phases: "Arteriosa continua (10-40 s) | Portale/PVP (30-120 s) | Tardiva intermittente ogni 60 s fino a 6-8 min (BPA) o 5-15 min (KCA)",
+        tecnicaText:
+          "Esame CEUS eseguito con indice meccanico basso e visualizzazione dual-screen (B-mode/CEUS) previa incannulazione venosa (>=20G). Somministrazione manuale del bolo di microbolle (in 2-3 s a pressione costante) seguita da flush con 5-10 ml di soluzione fisiologica (~2 ml/s). Timer avviato all'inizio del flush; acquisizione continua in fase arteriosa fino al picco APHE e valutazioni intermittenti (ogni 60 s) in fase portale e tardiva."
+      };
+    }
 
-    const rawVol = Math.round(weight * proto.mlPerKg);
-    const volumeMl = Math.min(rawVol, proto.maxVolume);
-    const renal = evaluateRenalSafety(egfr, mod);
+    /* -------- RMN (Gadolinio 0.1 mmol/kg) -------- */
+    if (mod === "RMN") {
+      var vol05M = Math.round(w * 0.2); /* 0.1 mmol/kg con Gd 0.5 M */
+      var vol10M = Math.round(w * 0.1 * 10) / 10; /* 0.1 mmol/kg con Gd 1.0 M */
 
-    const tecnicaText = proto.tecnicaText
-      .replace("{VOL}", String(volumeMl))
-      .replace("{FLOW}", proto.flowRate);
+      if (id.indexOf("prostata") !== -1) {
+        return {
+          agent: "Gadolinio 0.1 mmol/kg",
+          volumeMl: vol05M + " ml (0.5M) / " + vol10M + " ml (1.0M)",
+          flowRate: "2-3 ml/s",
+          cannula: "20G",
+          phases: "Studio DCE dinamico >2 min con risoluzione temporale <=15 s + saline flush",
+          tecnicaText:
+            "Esame RM multiparametrico della prostata eseguito secondo protocollo ACR PI-RADS v2.1 con sequenze T2W, DWI/ADC (b>=1400 s/mm2) e studio dinamico DCE dopo somministrazione e.v. di mezzo di contrasto paramagnetico (0.1 mmol/kg; " +
+            vol05M + " ml 0.5M / " + vol10M + " ml 1.0M) a 2-3 ml/s seguito da flush di fisiologica, con risoluzione temporale <=15 s e osservazione >2 min."
+        };
+      }
+
+      if (id.indexOf("fegato") !== -1) {
+        return {
+          agent: "Gadolinio 0.1 mmol/kg (epatospecifico o extracellulare)",
+          volumeMl: vol05M + " ml (0.5M) / " + vol10M + " ml (1.0M)",
+          flowRate: "1.5-2 ml/s",
+          cannula: "20G",
+          phases: "Arteriosa tardiva (~25-35 s) | Portale (~60-70 s) | Transizionale/Tardiva (~3 min) | [Epatobiliare 20 min se epatospecifico]",
+          tecnicaText:
+            "Esame RM del fegato con studio dinamico trifasico eseguito prima e dopo somministrazione e.v. di mezzo di contrasto paramagnetico (" +
+            vol05M + " ml 0.5M / " + vol10M + " ml 1.0M) a 1.5-2 ml/s con acquisizioni in fase arteriosa tardiva, portale, transizionale/tardiva [e fase epatobiliare a 20 min]."
+        };
+      }
+
+      if (id.indexOf("pancreas") !== -1) {
+        return {
+          agent: "Gadolinio 0.1 mmol/kg",
+          volumeMl: vol05M + " ml (0.5M) / " + vol10M + " ml (1.0M)",
+          flowRate: "2 ml/s",
+          cannula: "20G",
+          phases: "Pancreatica (~35-40 s) | Portale (~65-70 s) | Tardiva (~3 min) + Colangio-RM (MRCP)",
+          tecnicaText:
+            "Esame RM del pancreas e Colangio-RM (MRCP) completato con studio dinamico dopo somministrazione e.v. di mezzo di contrasto paramagnetico (" +
+            vol05M + " ml 0.5M / " + vol10M + " ml 1.0M) a 2 ml/s in fase pancreatica, portale e tardiva."
+        };
+      }
+
+      return {
+        agent: "Gadolinio 0.1 mmol/kg",
+        volumeMl: vol05M + " ml (0.5M) / " + vol10M + " ml (1.0M)",
+        flowRate: "2 ml/s",
+        cannula: "20G",
+        phases: "Acquisizione dinamica / post-MdC T1 fat-sat dedicata al distretto",
+        tecnicaText:
+          "Esame RM completato dopo somministrazione e.v. di mezzo di contrasto paramagnetico (0.1 mmol/kg; " +
+          vol05M + " ml 0.5M / " + vol10M + " ml 1.0M) a 2 ml/s seguito da flush di soluzione fisiologica."
+      };
+    }
+
+    /* -------- TC (Iodato ~1.2 - 1.5 ml/kg, cap di sicurezza 130 ml) -------- */
+    var volStandard = Math.min(130, Math.round(w * 1.4));
+    var volAngio = Math.min(120, Math.round(w * 1.2));
+
+    if (id.indexOf("pancreas") !== -1) {
+      return {
+        agent: "Iodato e.v. (350-400 mgI/ml)",
+        volumeMl: volStandard,
+        flowRate: "3.5-4.0 ml/s",
+        cannula: "18G",
+        phases: "Basale | Pancreatica tardiva (~35-40 s) | Portale (~65-70 s)",
+        tecnicaText:
+          "Esame TC del pancreas eseguito prima e dopo somministrazione e.v. di " +
+          volStandard + " ml di mezzo di contrasto iodato ad alta concentrazione (flusso 3.5-4.0 ml/s, accesso 18G, seguito da flush di fisiologica) con acquisizioni trifasiche (basale, pancreatica a ~35-40 s e portale a ~65-70 s) e ricostruzioni MPR/Curved MPR."
+      };
+    }
+
+    if (id.indexOf("uro_tc") !== -1) {
+      return {
+        agent: "Iodato e.v. (split-bolus o trifasico)",
+        volumeMl: volStandard,
+        flowRate: "3.0 ml/s",
+        cannula: "18-20G",
+        phases: "Basale | Nefrografica (~90-100 s) | Escretoria urografica (~8-10 min)",
+        tecnicaText:
+          "Esame Uro-TC eseguito prima e dopo somministrazione e.v. di " +
+          volStandard + " ml di mezzo di contrasto iodato (flusso 3.0 ml/s, accesso 18-20G, flush di fisiologica) con acquisizioni in fase basale, nefrografica (~90-100 s) ed escretoria urografica (~8-10 min)."
+      };
+    }
+
+    if (id.indexOf("tep") !== -1) {
+      return {
+        agent: "Iodato e.v. (350-400 mgI/ml)",
+        volumeMl: Math.min(100, Math.round(w * 1.0)),
+        flowRate: "4.0-4.5 ml/s",
+        cannula: "18G",
+        phases: "Angio-TC polmonare con bolus tracking sul tronco polmonare comune (~120 HU)",
+        tecnicaText:
+          "Esame Angio-TC del torace per ricerca di embolia polmonare (TEP) eseguito dopo somministrazione e.v. di " +
+          Math.min(100, Math.round(w * 1.0)) + " ml di mezzo di contrasto iodato (flusso 4.0-4.5 ml/s, accesso 18G, flush di fisiologica 40 ml) con bolus tracking sul tronco polmonare comune."
+      };
+    }
+
+    if (id.indexOf("aorta") !== -1 || id.indexOf("angio") !== -1) {
+      return {
+        agent: "Iodato e.v. (350-400 mgI/ml)",
+        volumeMl: volAngio,
+        flowRate: "4.0 ml/s",
+        cannula: "18G",
+        phases: "Basale (ricerca ematoma intramurale) | Angio-arteriosa (bolus tracking) | Venosa tardiva se indicata",
+        tecnicaText:
+          "Esame Angio-TC eseguito prima e dopo somministrazione e.v. di " +
+          volAngio + " ml di mezzo di contrasto iodato (flusso 4.0 ml/s, accesso 18G, flush di fisiologica) con bolus tracking in aorta e ricostruzioni MPR/MIP/VR."
+      };
+    }
+
+    if (id.indexOf("total_body") !== -1) {
+      return {
+        agent: "Iodato e.v.",
+        volumeMl: volStandard,
+        flowRate: "3.0-3.5 ml/s",
+        cannula: "18-20G",
+        phases: "Arteriosa torace/addome sup (~25-30 s) | Portale addome/pelvi (~65-70 s) | [Encefalo tardiva se indicato]",
+        tecnicaText:
+          "Esame TC Total Body eseguito con somministrazione e.v. di " +
+          volStandard + " ml di mezzo di contrasto iodato (flusso 3.0-3.5 ml/s, accesso 18-20G, flush di fisiologica) con acquisizioni in fase arteriosa e portale."
+      };
+    }
 
     return {
-      supported: mod === "TC" || mod === "RMN",
-      protocolLabel: proto.label,
-      volumeMl: volumeMl,
+      agent: "Iodato e.v.",
+      volumeMl: volStandard,
+      flowRate: "3.0 ml/s",
+      cannula: "18-20G",
+      phases: "Basale | Portale (~65-70 s) [eventuale arteriosa/tardiva se indicata]",
+      tecnicaText:
+        "Esame TC eseguito prima e dopo somministrazione e.v. di " +
+        volStandard + " ml di mezzo di contrasto iodato (flusso 3.0 ml/s, accesso 18-20G, seguito da flush di soluzione fisiologica)."
+    };
+  }
+
+  function computeProtocol(opts) {
+    opts = opts || {};
+    var egfrDirect = opts.directEgfr !== "" && opts.directEgfr !== null && opts.directEgfr !== undefined
+      ? parseFloat(opts.directEgfr)
+      : null;
+    var egfr = !isNaN(egfrDirect) && egfrDirect !== null
+      ? Math.round(egfrDirect)
+      : computeEgfrCkdEpi2021(opts.creatinine, opts.age, opts.sex);
+
+    var renal = evaluateRenalSafety(egfr, opts.modality);
+    var proto = getExamProtocol(opts.modality, opts.district, opts.weightKg);
+
+    return {
+      version: VERSION,
+      egfr: egfr,
+      renal: renal,
+      agent: proto.agent,
+      volumeMl: proto.volumeMl,
       flowRate: proto.flowRate,
       cannula: proto.cannula,
       phases: proto.phases,
-      egfr: egfr,
-      renal: renal,
-      tecnicaText: tecnicaText,
-      disclaimer:
-        "Suggerimento tecnico orientativo — da validare in base ad accesso venoso, concentrazione del mezzo di contrasto e protocollo locale."
+      tecnicaText: proto.tecnicaText
     };
   }
 
   return {
-    calculateCkdEpi2021: calculateCkdEpi2021,
+    version: VERSION,
+    computeEgfrCkdEpi2021: computeEgfrCkdEpi2021,
     evaluateRenalSafety: evaluateRenalSafety,
     computeProtocol: computeProtocol
   };
