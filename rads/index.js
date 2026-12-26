@@ -22,6 +22,7 @@ window.XWAY_RADS_CATALOG = {
         { id: "eco_fegato_shearwave", label: "Ecografia Fegato + Elastografia 2D Shear Wave", badge: "2D-SWE" },
         { id: "eco_spalla_ginocchio", label: "Ecografia Muscolo-Scheletrica (Spalla / Ginocchio)", badge: "Master", category: "MSK" },
         { id: "eco_vescica_prostata", label: "Ecografia Vescico-Prostatica Sovrapubica (con RPM)", badge: "RPM" },
+        { id: "eco_testicolo_scroto", label: "Ecografia Testicolo / Scroto (Urgenza / PS / Massa)", badge: "Urgenza" },
         { id: "ceus_fegato_lirads", label: "CEUS Fegato (LI-RADS CEUS v2027 / TRA v2024)", badge: "LI-RADS CEUS v2027" },
         { id: "eco_sorveglianza_hcc_lirads", label: "Ecografia Sorveglianza HCC (LI-RADS US Surveillance v2024)", badge: "LI-RADS US v2024" }
       ]
