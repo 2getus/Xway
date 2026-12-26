@@ -1,6 +1,6 @@
 (function () {
   window.__xwayAppBooted = true;
-  window.XWAY_APP_VERSION = "2.0.2";
+  window.XWAY_APP_VERSION = "2.0.3";
 
   var NL = String.fromCharCode(10);
   var CR = String.fromCharCode(13);
@@ -438,8 +438,12 @@
       pill.type = "button";
       pill.className = "district-pill" + (exam.id === selection.district.id ? " is-active" : "");
       pill.innerHTML =
-        '<span class="district-pill-tag" style="margin-right:4px;opacity:0.85;">' + escapeHtml(exam.modality) + "</span>" +
-        "<span>" + escapeHtml(exam.label) + "</span>";
+        '<span class="district-pill-tag" style="margin-right:4px;opacity:0.85;">' +
+        escapeHtml(exam.modality) +
+        "</span>" +
+        "<span>" +
+        escapeHtml(exam.label) +
+        "</span>";
       pill.addEventListener("click", function () {
         applySelection(buildSelectionFromExam(exam), false);
         safeFocusInput();
@@ -498,8 +502,16 @@
     }
   }
 
-  if (els.mdcToggleBtn) els.mdcToggleBtn.addEventListener("click", function () { toggleContrastDrawer(); });
-  if (els.mdcCloseBtn) els.mdcCloseBtn.addEventListener("click", function () { toggleContrastDrawer(false); });
+  if (els.mdcToggleBtn) {
+    els.mdcToggleBtn.addEventListener("click", function () {
+      toggleContrastDrawer();
+    });
+  }
+  if (els.mdcCloseBtn) {
+    els.mdcCloseBtn.addEventListener("click", function () {
+      toggleContrastDrawer(false);
+    });
+  }
   [els.mdcWeight, els.mdcCreatinine, els.mdcAge, els.mdcSex, els.mdcDirectEgfr].forEach(function (inp) {
     if (!inp) return;
     inp.addEventListener("input", recalculateContrast);
@@ -524,7 +536,12 @@
   }
 
   function normalizeForMatch(str) {
-    return String(str || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim();
+    return String(str || "")
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
   }
 
   function extractDateVariants(dobStr) {
@@ -534,7 +551,13 @@
     var d = m[1].padStart(2, "0");
     var mo = m[2].padStart(2, "0");
     var y = m[3].length === 2 ? "19" + m[3] : m[3];
-    return [d + "/" + mo + "/" + y, d + "-" + mo + "-" + y, d + "." + mo + "." + y, Number(d) + "/" + Number(mo) + "/" + y, y + "-" + mo + "-" + d];
+    return [
+      d + "/" + mo + "/" + y,
+      d + "-" + mo + "-" + y,
+      d + "." + mo + "." + y,
+      Number(d) + "/" + Number(mo) + "/" + y,
+      y + "-" + mo + "-" + d
+    ];
   }
 
   function updatePatientMatchUI() {
@@ -545,11 +568,17 @@
       return;
     }
     els.priorLoadedCard.style.display = "block";
-    if (els.priorFileName) els.priorFileName.textContent = state.priorFileName + (state.priorFileSize ? " (" + state.priorFileSize + ")" : "");
+    if (els.priorFileName) {
+      els.priorFileName.textContent = state.priorFileName + (state.priorFileSize ? " (" + state.priorFileSize + ")" : "");
+    }
     if (els.priorAnalyzeBtn) {
       els.priorAnalyzeBtn.style.display = !state.priorIsLoading && !state.priorLoadError && state.priorText ? "block" : "none";
       els.priorAnalyzeBtn.disabled = state.priorIsAnalyzing;
-      els.priorAnalyzeBtn.textContent = state.priorIsAnalyzing ? "⏳ Analisi in corso..." : state.priorAnalyzed ? "🔄 Riesegui analisi" : "🔍 Analizza documentazione";
+      els.priorAnalyzeBtn.textContent = state.priorIsAnalyzing
+        ? "⏳ Analisi in corso..."
+        : state.priorAnalyzed
+        ? "🔄 Riesegui analisi"
+        : "🔍 Analizza documentazione";
     }
     var last = normalizeForMatch(els.patientLastName && els.patientLastName.value);
     var first = normalizeForMatch(els.patientFirstName && els.patientFirstName.value);
@@ -559,8 +588,13 @@
       return;
     }
     var haystack = normalizeForMatch(state.priorRawForMatch + " " + state.priorFileName);
-    var ok = (!last || haystack.indexOf(last) !== -1) && (!first || haystack.indexOf(first) !== -1) && (!dob || extractDateVariants(dob).some(function (v) { return haystack.indexOf(normalizeForMatch(v)) !== -1; }));
-    els.priorMatchBadge.textContent = ok ? "✅ Convalida paziente OK." : "⚠️ Verifica corrispondenza dati paziente nell'allegato.";
+    var ok =
+      (!last || haystack.indexOf(last) !== -1) &&
+      (!first || haystack.indexOf(first) !== -1) &&
+      (!dob || extractDateVariants(dob).some(function (v) { return haystack.indexOf(normalizeForMatch(v)) !== -1; }));
+    els.priorMatchBadge.textContent = ok
+      ? "✅ Convalida paziente OK."
+      : "⚠️ Verifica corrispondenza dati paziente nell'allegato.";
   }
 
   [els.patientLastName, els.patientFirstName, els.patientDob].forEach(function (inp) {
@@ -569,19 +603,30 @@
 
   if (els.priorRemoveBtn) {
     els.priorRemoveBtn.addEventListener("click", function () {
-      state.priorText = ""; state.priorFileName = ""; state.targets = [];
-      updatePatientMatchUI(); renderTargetsChecklist(); updateCopyButtonLock();
+      state.priorText = "";
+      state.priorFileName = "";
+      state.targets = [];
+      updatePatientMatchUI();
+      renderTargetsChecklist();
+      updateCopyButtonLock();
     });
   }
 
   function renderTargetsChecklist() {
-    if (!state.targets.length) { els.targetsCard.style.display = "none"; els.targetsList.innerHTML = ""; return; }
+    if (!state.targets.length) {
+      els.targetsCard.style.display = "none";
+      els.targetsList.innerHTML = "";
+      return;
+    }
     els.targetsCard.style.display = "block";
     els.targetsList.innerHTML = "";
     state.targets.forEach(function (t) {
       var row = document.createElement("div");
       row.className = "target-item is-" + t.status;
-      row.innerHTML = '<span class="target-dot"></span><div class="target-body"><div class="target-title">' + escapeHtml(t.label) + "</div></div>";
+      row.innerHTML =
+        '<span class="target-dot"></span><div class="target-body"><div class="target-title">' +
+        escapeHtml(t.label) +
+        "</div></div>";
       els.targetsList.appendChild(row);
     });
   }
@@ -590,14 +635,19 @@
     var unresolved = state.targets.filter(function (t) { return t.status === "pending"; }).length;
     els.copyRisBtn.disabled = unresolved > 0;
     els.copyBlockHint.style.display = unresolved > 0 ? "block" : "none";
-    if (unresolved > 0) els.copyBlockHint.textContent = "Blocco sicurezza: " + unresolved + " target ancora da riscontrare.";
+    if (unresolved > 0) {
+      els.copyBlockHint.textContent = "Blocco sicurezza: " + unresolved + " target ancora da riscontrare.";
+    }
   }
 
   function checkLivePiiWarning() {
     if (!window.XWAY_PRIVACY) return;
     var check = window.XWAY_PRIVACY.detectPotentialPii(els.dictationInput.value);
     els.piiWarningBanner.style.display = check.hasPii ? "block" : "none";
-    if (check.hasPii) els.piiWarningText.textContent = "Rilevati possibili dati identificativi (" + check.labels.join(", ") + "): verranno oscurati localmente.";
+    if (check.hasPii) {
+      els.piiWarningText.textContent =
+        "Rilevati possibili dati identificativi (" + check.labels.join(", ") + "): verranno oscurati localmente.";
+    }
   }
   if (els.dictationInput) els.dictationInput.addEventListener("input", checkLivePiiWarning);
 
@@ -609,7 +659,9 @@
       safeFocusInput();
       return;
     }
-    var anon = window.XWAY_PRIVACY ? window.XWAY_PRIVACY.anonymizeClinicalText(rawDictation, { preserveExamDate: false }) : { cleanText: rawDictation };
+    var anon = window.XWAY_PRIVACY
+      ? window.XWAY_PRIVACY.anonymizeClinicalText(rawDictation, { preserveExamDate: false })
+      : { cleanText: rawDictation };
     state.isGenerating = true;
     els.structureBtn.disabled = true;
     setStatus("Strutturazione referto " + state.selection.module.version + "...", false);
@@ -621,7 +673,11 @@
         priorDate: state.priorDate,
         targets: state.targets,
         supplementalChoices: state.supplementalChoices,
-        currentReport: { tecnica: els.reportTecnica.value, reperti: els.reportReperti.value, conclusioni: els.reportConclusioni.value }
+        currentReport: {
+          tecnica: els.reportTecnica.value,
+          reperti: els.reportReperti.value,
+          conclusioni: els.reportConclusioni.value
+        }
       });
       els.reportTecnica.value = stripMarkdown(res.tecnica || els.reportTecnica.value);
       els.reportReperti.value = stripMarkdown(res.reperti || els.reportReperti.value);
@@ -640,15 +696,27 @@
   function renderRadsCard(radsData) {
     state.radsState = radsData;
     var modObj = state.selection && state.selection.module;
-    if (!modObj || !modObj.isRads) { els.radsCard.style.display = "none"; return; }
+    if (!modObj || !modObj.isRads) {
+      els.radsCard.style.display = "none";
+      return;
+    }
     els.radsCard.style.display = "block";
     els.radsVersionLabel.textContent = modObj.version;
-    els.radsScoreBox.textContent = radsData ? (radsData.proposedScore || "Proposta ACR pronta") : "In attesa dei reperti per calcolo proposta ACR";
+    els.radsScoreBox.textContent = radsData
+      ? (radsData.proposedScore || "Proposta ACR pronta")
+      : "In attesa dei reperti per calcolo proposta ACR";
   }
 
   async function copyTextToClipboard(text) {
-    try { await navigator.clipboard.writeText(text); } catch (e) {
-      var t = document.createElement("textarea"); t.value = text; document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove();
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch (e) {
+      var t = document.createElement("textarea");
+      t.value = text;
+      document.body.appendChild(t);
+      t.select();
+      document.execCommand("copy");
+      t.remove();
     }
   }
 
@@ -677,8 +745,13 @@
 
   function resetWorkspaceForNextExam() {
     els.dictationInput.value = "";
-    state.priorText = ""; state.priorFileName = ""; state.targets = []; state.supplementalChoices = {};
-    updatePatientMatchUI(); renderTargetsChecklist(); updateCopyButtonLock();
+    state.priorText = "";
+    state.priorFileName = "";
+    state.targets = [];
+    state.supplementalChoices = {};
+    updatePatientMatchUI();
+    renderTargetsChecklist();
+    updateCopyButtonLock();
     if (state.selection) applySelection(state.selection, false);
     safeFocusInput();
   }
@@ -701,25 +774,38 @@
   });
 
   function stripMarkdown(str) {
-    return String(str || "").replace(/\*\*(.*?)\*\*/g, "$1").replace(/__(.*?)__/g, "$1").replace(/^#+\s*/gm, "").replace(/`/g, "").split(CR + NL).join(NL);
-  }
-  function escapeHtml(str) {
     return String(str || "")
-      .replace(/&/g, "&")
-      .replace(/</g, "<")
-      .replace(/>/g, ">")
-      .replace(/"/g, """);
+      .replace(/\*\*(.*?)\*\*/g, "$1")
+      .replace(/__(.*?)__/g, "$1")
+      .replace(/^#+\s*/gm, "")
+      .replace(/`/g, "")
+      .split(CR + NL)
+      .join(NL);
   }
+
+  function escapeHtml(str) {
+    var DQ = String.fromCharCode(34);
+    var AMP = String.fromCharCode(38);
+    return String(str || "")
+      .split("&").join(AMP + "amp;")
+      .split("<").join(AMP + "lt;")
+      .split(">").join(AMP + "gt;")
+      .split(DQ).join(AMP + "quot;");
+  }
+
   function setStatus(msg, isRec) {
     if (!els.dictationStatus) return;
     els.dictationStatus.textContent = msg;
     els.dictationStatus.classList.toggle("is-recording", Boolean(isRec));
   }
+
   function showToast(msg) {
     if (!els.copyFlashToast) return;
     els.copyFlashToast.textContent = msg;
     els.copyFlashToast.classList.add("is-visible");
-    setTimeout(function () { els.copyFlashToast.classList.remove("is-visible"); }, 2600);
+    setTimeout(function () {
+      els.copyFlashToast.classList.remove("is-visible");
+    }, 2600);
   }
 
   /* BOOT */
