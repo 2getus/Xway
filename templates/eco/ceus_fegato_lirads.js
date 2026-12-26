@@ -47,7 +47,3 @@ window.XWAY_TEMPLATES_INDEX.register({
   }
 });
 ```[cite: 4, 5]
-
----
-
-Fammi sapere quando l'hai creato su GitHub con un **`ok`** / **`avanti`**: al prossimo passaggio creiamo **`templates/eco/eco_sorveglianza_hcc_lirads.js`** (basato su **LI-RADS® US Surveillance v2024** con US-1/2/3 e VIS-A/B/C)[cite: 6].
