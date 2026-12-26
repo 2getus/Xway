@@ -1,6 +1,6 @@
 (function () {
   window.__xwayAppBooted = true;
-  window.XWAY_APP_VERSION = "2.0.5";
+  window.XWAY_APP_VERSION = "2.0.6";
 
   var NL = String.fromCharCode(10);
   var CR = String.fromCharCode(13);
@@ -32,9 +32,11 @@
     rene: svgWrap(
       '<path d="M15.5 4.5c-3.8-1-7.5 1.8-8.2 6.2-.5 3.4.8 7 3.8 8.3 2.5 1.1 5.2.3 6.2-1.8.8-1.7.3-3.5-1.2-4.2-1.1-.5-1.6-1.5-1.2-2.6.5-1.4 1.8-1.9 2.4-3.1.6-1.2.1-2.3-1.8-2.8z"/>'
     ),
-    fegato: svgWrap(
-      '<path d="M4 13.5C4 8.8 8.2 6 13.5 6H19c1.2 0 2 1 1.8 2.2-.5 3.4-2.8 6.8-7.3 8.8-2.8 1.2-5.3 1-7.2 0C4.8 16.2 4 15 4 13.5z"/>' +
-      '<path d="M11 6.5c.2 2.5.8 5 2 7"/>'
+    /* Icona anatomica unificata DIGERENTE: Fegato (alto) + Pancreas (centro) + Intestino (basso) */
+    digerente: svgWrap(
+      '<path d="M4.5 9.2C4.5 5.8 7.8 3.8 12.2 3.8h5.3c1.1 0 1.8.8 1.5 1.8-.4 2.1-2.2 4-5.4 5-2.6.8-5.1.8-7.1-.2-1.2-.5-2-1-2-1.2z"/>' +
+      '<path d="M9.2 12.7c1.6-.8 4.4-.8 6.4-.2 1.2.3 1.7 1.3.9 2-.9.8-3.8 1-6 .5-1.3-.3-2.2-1.8-1.3-2.3z"/>' +
+      '<path d="M6.5 17.5c0-1.3 1.1-2.1 2.5-2.1h6c1.5 0 2.5.8 2.5 2s-1 2-2.5 2H9c-1.5 0-2.5.7-2.5 1.8"/>'
     ),
     torace: svgWrap(
       '<path d="M12 4v8"/>' +
@@ -50,10 +52,6 @@
       '<path d="M9.5 4a3.5 3.5 0 0 0-3.4 4.2A3.5 3.5 0 0 0 5 14a3.5 3.5 0 0 0 3 3.4V20h2"/>' +
       '<path d="M14.5 4a3.5 3.5 0 0 1 3.4 4.2A3.5 3.5 0 0 1 19 14a3.5 3.5 0 0 1-3 3.4V20h-2"/>' +
       '<path d="M12 4v16"/>'
-    ),
-    addome: svgWrap(
-      '<rect x="4" y="4" width="16" height="16" rx="3"/>' +
-      '<path d="M4 12h16M12 4v16"/>'
     ),
     vascolare: svgWrap(
       '<path d="M12 3v7"/>' +
@@ -96,12 +94,16 @@
       }
     },
     {
-      id: "fegato",
-      label: "Fegato & Vie Biliari",
-      icon: ORGAN_ICONS.fegato,
+      id: "digerente",
+      label: "Digerente (Fegato / Pancreas / Intestino)",
+      icon: ORGAN_ICONS.digerente,
       match: function (item) {
-        var s = String((item.id || "") + " " + (item.label || "")).toLowerCase();
-        return /fegato|colangio|ceus|hcc|shearwave|lirads/.test(s);
+        var id = String(item.id || "").toLowerCase();
+        var s = String(id + " " + (item.label || "")).toLowerCase();
+        if (/colonna|bacino|ortoped|osteo|spalla|ginocchio|caviglia|gomito|piede|polso|mano/.test(id)) {
+          return false;
+        }
+        return /fegato|colangio|ceus|hcc|shearwave|lirads|pancreas|wirsung|addome|entero|retto|colon|crads/.test(s);
       }
     },
     {
@@ -137,15 +139,6 @@
       }
     },
     {
-      id: "addome",
-      label: "Addome & Intestino",
-      icon: ORGAN_ICONS.addome,
-      match: function (item) {
-        var s = String((item.id || "") + " " + (item.label || "")).toLowerCase();
-        return /addome|entero|retto|colon|crads/.test(s);
-      }
-    },
-    {
       id: "vascolare",
       label: "Vascolare",
       icon: ORGAN_ICONS.vascolare,
@@ -172,8 +165,11 @@
     { modality: "ETG", id: "eco_testicolo_scroto", label: "Ecografia Testicolo / Scroto", badge: "Urgenza", hasContrast: false },
     { modality: "RMN", id: "rm_mammella", label: "RM Mammella Bilaterale", badge: "BI-RADS", hasContrast: true },
     { modality: "RMN", id: "rm_pelvi_femminile", label: "RM Pelvi Femminile / Ovaio", badge: "O-RADS", hasContrast: true },
+    { modality: "RMN", id: "rm_endometriosi", label: "RM Pelvi Femminile — Endometriosi", badge: "Endometriosi", hasContrast: true },
     { modality: "TC", id: "uro_tc", label: "Uro-TC con MdC", badge: "Master", hasContrast: true },
     { modality: "RMN", id: "rm_fegato", label: "RM Fegato Multiparametrica", badge: "LI-RADS", hasContrast: true },
+    { modality: "TC", id: "tc_pancreas", label: "TC Pancreas Trifasica con MdC", badge: "Pancreas", hasContrast: true },
+    { modality: "RMN", id: "rm_pancreas", label: "RM Pancreas con MdC e Colangio-RM", badge: "Pancreas", hasContrast: true },
     { modality: "TC", id: "tc_torace_lungrads", label: "TC Torace Noduli", badge: "Lung-RADS v2026", hasContrast: true },
     { modality: "RX", id: "rx_colonna", label: "RX Colonna", badge: "Master", category: "MSK", hasContrast: false },
     { modality: "RX", id: "rx_bacino", label: "RX Bacino", badge: "Master", category: "MSK", hasContrast: false },
@@ -196,13 +192,21 @@
         modObj.templates.forEach(function (t) {
           if (!t || !t.id || seen[t.id]) return;
           seen[t.id] = true;
+          var tplObj =
+            (window.XWAY_TEMPLATES_INDEX && window.XWAY_TEMPLATES_INDEX.getById(t.id)) ||
+            (window.XWAY_TEMPLATES && window.XWAY_TEMPLATES[t.id]) ||
+            null;
+          var explicitContrast =
+            tplObj && typeof tplObj.hasContrast === "boolean"
+              ? tplObj.hasContrast
+              : mod === "TC" || mod === "RMN";
           items.push({
             modality: mod,
             id: t.id,
             label: t.label || t.id,
             badge: t.badge || mod,
             category: t.category || "",
-            hasContrast: mod === "TC" || mod === "RMN"
+            hasContrast: explicitContrast
           });
         });
       });
@@ -216,7 +220,7 @@
     for (var i = 0; i < ORGAN_GROUPS.length; i++) {
       if (ORGAN_GROUPS[i].match(item)) return ORGAN_GROUPS[i].id;
     }
-    return "addome";
+    return "digerente";
   }
 
   function buildSelectionFromExam(exam) {
@@ -421,7 +425,6 @@
         renderOrganNav();
 
         if (grp.twoStepModality) {
-          /* In Osteoarticolare: prima scegli la metodica (RX / RMN / TC / ETG) */
           state.activeModalityFilter = null;
           renderDistrictBar(state.selection);
         } else {
@@ -435,6 +438,18 @@
       });
       els.organNav.appendChild(btn);
     });
+  }
+
+  function renderExamPillHtml(exam, includeModality) {
+    var mdcIcon = exam.hasContrast
+      ? '<span title="Esame con mezzo di contrasto (MdC)" style="margin-right:3px;font-size:12px;">💧</span>'
+      : "";
+    var modTag = includeModality
+      ? '<span class="district-pill-tag" style="margin-right:4px;opacity:0.9;">' +
+        escapeHtml(exam.modality) +
+        "</span>"
+      : "";
+    return modTag + mdcIcon + "<span>" + escapeHtml(exam.label) + "</span>";
   }
 
   function renderDistrictBar(selection) {
@@ -457,9 +472,7 @@
 
     els.districtBar.innerHTML = "";
 
-    /* MODALITA A 2 STEP PER OSTEOARTICOLARE (MSK):
-       1) Prima vedi SOLO RX / RMN / TC / ETG
-       2) Cliccata la metodica, si apre sotto la riga con SOLO gli esami di quella metodica */
+    /* MODALITA A 2 STEP PER OSTEOARTICOLARE (MSK) */
     if (currentGroup.twoStepModality) {
       els.districtBar.style.flexDirection = "column";
       els.districtBar.style.alignItems = "flex-start";
@@ -510,7 +523,7 @@
           pill.className =
             "district-pill" +
             (selection && exam.id === selection.district.id ? " is-active" : "");
-          pill.innerHTML = "<span>" + escapeHtml(exam.label) + "</span>";
+          pill.innerHTML = renderExamPillHtml(exam, false);
           pill.addEventListener("click", function () {
             applySelection(buildSelectionFromExam(exam), false);
             safeFocusInput();
@@ -523,7 +536,7 @@
       return;
     }
 
-    /* MODALITA DIRETTA PER GLI ALTRI ORGANI */
+    /* MODALITA DIRETTA PER GLI ALTRI ORGANI (CON ICONA MdC SU OGNI ESAME CHE LO PREVEDE) */
     els.districtBar.style.flexDirection = "row";
     els.districtBar.style.alignItems = "center";
     els.districtBar.style.gap = "";
@@ -534,13 +547,7 @@
       pill.className =
         "district-pill" +
         (selection && exam.id === selection.district.id ? " is-active" : "");
-      pill.innerHTML =
-        '<span class="district-pill-tag" style="margin-right:4px;opacity:0.9;">' +
-        escapeHtml(exam.modality) +
-        "</span>" +
-        "<span>" +
-        escapeHtml(exam.label) +
-        "</span>";
+      pill.innerHTML = renderExamPillHtml(exam, true);
       pill.addEventListener("click", function () {
         applySelection(buildSelectionFromExam(exam), false);
         safeFocusInput();
@@ -558,7 +565,7 @@
     els.activeProtocolBadge.textContent = selection.module.version;
 
     if (els.mdcToggleBtn) {
-      var showMdc = selection.modality === "TC" || selection.modality === "RMN" || Boolean(selection.district.hasContrast);
+      var showMdc = Boolean(selection.district.hasContrast);
       els.mdcToggleBtn.style.display = showMdc ? "inline-flex" : "none";
       if (!showMdc && state.contrastOpen) toggleContrastDrawer(false);
       else if (state.contrastOpen) recalculateContrast();
