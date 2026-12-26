@@ -6,40 +6,45 @@ window.XWAY_TEMPLATES_INDEX.register({
   hasContrast: true,
   defaultReportTemplate: {
     tecnica:
-      "Esame RM bilaterale della mammella eseguito con bobina dedicata in posizione prona, prima e dopo somministrazione e.v. di mezzo di contrasto paramagnetico, comprendente sequenze T2-pesate, DWI con mappa ADC (ove applicabile) e studio dinamico T1-pesato ad alta risoluzione con soppressione del grasso e immagini sottratte (MIP e curve intensità/tempo).",
+      "Esame RM bilaterale della mammella eseguito con bobina dedicata in posizione prona mediante sequenze T2-pesate (con e senza soppressione del grasso), studio in diffusione (DWI) e acquisizione dinamica T1-pesata ad alta risoluzione prima e dopo somministrazione e.v. di mezzo di contrasto paramagnetico, con relative sottrazioni, ricostruzioni MIP e curve cinetiche intensità-tempo.",
     reperti:
-      "Composizione mammaria (FGT) ed enhancement parenchimale di fondo (BPE): tessuto fibroghiandolare [a: quasi interamente adiposo / b: con sparse aree fibroghiandolari / c: eterogeneamente fibroghiandolare / d: estremamente fibroghiandolare]. Enhancement parenchimale di fondo (BPE): [minimo / lieve / moderato / marcato], simmetrico.\n\n" +
-      "Mammella destra: assenza di aree di enhancement focale (focus), masse o enhancement non di massa (NME) sospetti per patologia neoplastica in tutti i quadranti e nella regione retroareolare. Regolare il complesso areola-capezzolo e il profilo cutaneo. Assenza di linfoadenomegalie ascellari o della catena mammaria interna.\n\n" +
-      "Mammella sinistra: assenza di aree di enhancement focale (focus), masse o enhancement non di massa (NME) sospetti per patologia neoplastica in tutti i quadranti e nella regione retroareolare. Regolare il complesso areola-capezzolo e il profilo cutaneo. Assenza di linfoadenomegalie ascellari o della catena mammaria interna.",
+      "Composizione mammaria (ACR): [A: quasi interamente adiposa / B: sparse aree di tessuto fibroglandolare / C: eterogeneamente densa / D: estremamente densa].\n\n" +
+      "Background parenchymal enhancement (BPE): [minimo / lieve / moderato / marcato], simmetrico.\n\n" +
+      "Mammella destra: assenza di aree di enhancement patologico di tipo mass o non-mass, foci sospetti o distorsioni architetturali.\n\n" +
+      "Mammella sinistra: assenza di aree di enhancement patologico di tipo mass o non-mass, foci sospetti o distorsioni architetturali.\n\n" +
+      "Cavi ascellari e catene mammarie interne: assenza di linfoadenomegalie patologiche.",
     conclusioni:
-      "Esame RM bilaterale della mammella negativo per reperti sospetti di malignità (BI-RADS 1 - Negativo)."
+      "Esame RM bilaterale della mammella negativo per reperti sospetti: Categoria BI-RADS 1 (Negativo). Raccomandazione: proseguire con i controlli periodici programmati secondo rischio clinico."
   },
-  requiredParameters: [],
+  requiredParameters: [
+    "Composizione mammaria ACR (a/b/c/d) e grado di Background Parenchymal Enhancement (BPE: minimo, lieve, moderato, marcato)",
+    "Lateralità e sede anatomica della lesione (quadrante, posizione oraria, profondità: anteriore/media/posteriore, distanza dal capezzolo o dalla parete toracica)",
+    "Tipo di reperto (Focus, Mass o Non-Mass Enhancement - NME)",
+    "Dimensione massima della lesione in mm o cm",
+    "Per Mass: forma (ovale/rotonda/irregolare), margini (circoscritti/irregolari/spiculati) ed enhancement interno (omogeneo/eterogeneo/rim/setti interni ipointensi)",
+    "Per NME: distribuzione (focale/lineare/duttale/segmentale/regionale/diffusa) ed enhancement interno (omogeneo/eterogeneo/clumped/clustered ring)",
+    "Cinetica di enhancement (fase iniziale: lento/medio/rapido; fase tardiva: persistente Tipo 1, plateau Tipo 2, washout Tipo 3)",
+    "Stato dei linfonodi ascellari e della catena mammaria interna",
+    "Categoria finale BI-RADS (0, 1, 2, 3, 4A, 4B, 4C, 5, 6) e raccomandazione di gestione"
+  ],
   promptRules: [
     "Non inserire markdown, grassetti o tabelle nel testo finale (plain text pulito per il RIS).",
-    "Riportare sempre la composizione del tessuto fibroghiandolare (a, b, c, d) e il grado di enhancement parenchimale di fondo (BPE: minimo, lieve, moderato, marcato) e la sua simmetria.",
-    "Descrivere sempre mammella destra e mammella sinistra separatamente.",
-    "Per ogni reperto rilevante, classificare secondo la terminologia BI-RADS: Focus, Massa (forma, margini, enhancement interno) o Enhancement non di massa / NME (distribuzione: focale, lineare, segmentale, regionale, multipla regionale, diffusa; pattern interno: omogeneo, eterogeneo, clumped, clustered ring). Riportare sempre sede esatta (quadrante, posizione a ore, profondità ant/media/post e distanza dal capezzolo/fascia pettorale in mm), dimensioni in mm e cinetica di impregnazione (curva tipo I persistente, tipo II a plateau, tipo III washout).",
-    "Assegnare la categoria BI-RADS finale (da 0 a 6) per ciascuna mammella e globalmente, indicando chiaramente la raccomandazione gestionale (controllo di routine, second-look ecografico, biopsia RM-guidata o valutazione multidisciplinare).",
-    "In presenza di protesi mammarie, verificare sempre l'integrità capsulare (segni di rottura intracapsulare come linguine sign o extracapsulare con silicone libero)."
+    "Specificare sempre la composizione tissutale (ACR A-D) e il Background Parenchymal Enhancement (BPE: minimo, lieve, moderato, marcato; simmetrico o asimmetrico).",
+    "Per ogni lesione sospetta riportare sempre: lateralità (destra/sinistra), sede esatta (quadrante, ore, profondità, distanza dal capezzolo), tipo (Focus, Mass o Non-Mass Enhancement), dimensione massima in mm/cm, descrittori morfologici BI-RADS (forma, margini, enhancement interno per Mass; distribuzione ed enhancement interno per NME) e cinetica (curva Tipo 1 persistente, Tipo 2 plateau, Tipo 3 washout).",
+    "Segnalare sempre eventuali reperti associati (retrazione cutanea o del capezzolo, edema, invasione del muscolo pettorale o della parete toracica) e lo stato dei cavi ascellari.",
+    "Nelle Conclusioni rimuovere sempre 'BI-RADS 1 (Negativo)' se è presente un reperto sospetto e riportare chiaramente la categoria BI-RADS complessiva con la relativa raccomandazione (es. BI-RADS 3 -> follow-up a 6 mesi; BI-RADS 4/5 -> approfondimento bioptico/istologico)."
   ],
   indications: {
     screening_alto_rischio: {
-      label: "Screening alto rischio / Controllo",
+      label: "Screening ad alto rischio / Follow-up",
       promptRules: [
-        "Confrontare con eventuali esami precedenti (RM, mammografia, ecografia) descrivendo stabilità o comparsa di nuovi reperti."
+        "Valutare prioritariamente la presenza di nuovi enhancement sospetti rispetto ai controlli precedenti, riportando BPE, eventuale categoria BI-RADS e tempistica di follow-up."
       ]
     },
-    stadiazione_preop: {
-      label: "Stadiazione locale pre-operatoria",
+    stadiazione_preoperatoria: {
+      label: "Stadiazione locale pre-operatoria / Risposta NAC",
       promptRules: [
-        "Evidenziare multifocalità, multicentricità, bilateralità, eventuale interessamento cutaneo/capezzolo/fascia pettorale e stato dei linfonodi ascellari e della mammaria interna."
-      ]
-    },
-    risposta_nac: {
-      label: "Valutazione risposta a chemioterapia neoadiuvante (NAC)",
-      promptRules: [
-        "Confrontare le dimensioni della lesione index rispetto alla RM basale e segnalare l'eventuale risposta radiologica completa (rCR), parziale o malattia residua."
+        "Descrivere estensione esatta del tumore indice, distanza da capezzolo/cute/pettorale, eventuale multifocalità, multicentricità o bilateralità e risposta alla chemioterapia neoadiuvante."
       ]
     }
   }
