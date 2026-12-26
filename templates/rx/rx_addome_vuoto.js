@@ -1,39 +1,46 @@
 window.XWAY_TEMPLATES_INDEX.register({
-  id: "rx_addome_vuoto",
+  id: "rx_diretta_addome",
   modality: "RX",
-  label: "RX Addome a Vuoto",
+  label: "RX Diretta Addome",
   badge: "Master",
   hasContrast: false,
   defaultReportTemplate: {
     tecnica:
-      "Esame radiografico dell'addome a vuoto eseguito in [ortostatismo e clinostatismo / sola proiezione supina al letto del paziente] in regime [elettivo / di urgenza].",
+      "Esame radiografico diretto dell'addome eseguito in [ortostasi / decubito supino]. Qualità diagnostica: adeguata.",
     reperti:
-      "Distribuzione meteorica e anse intestinali: regolare distribuzione del meteorismo intestinale lungo il colon e nelle anse del tenue. Assenza di significativa distensione di anse intestinali o di livelli idroaerei di significato patologico.\n\n" +
-      "Aria libera sottodiaframmatica: assenza di falde di aria libera sottodiaframmatica (pneumoperitoneo) apprezzabili nella proiezione in ortostatismo.\n\n" +
-      "Calcificazioni e radiopacità: assenza di immagini radiopache riferibili a calcoli nelle logge renali, lungo il decorso anatomico degli ureteri, in scavo pelvico o in sede ipocondriaca destra.\n\n" +
-      "Strutture ossee e profili parenchimali: regolari i profili degli psoas per quanto visualizzabili. Assenza di lesioni focali ossee o rime di frattura nei tratti scheletrici inclusi.",
+      "Distribuzione gassosa intestinale: normale meteorismo colico e ileale, in assenza di distensione patologica di anse del piccolo o grosso intestino e di livelli idroaerei significativi.\n\n" +
+      "Aria libera sottodiaframmatica: assente.\n\n" +
+      "Calcificazioni e radiopacità: assenza di immagini radiopache patologiche lungo le logge renali, il decorso ureterale, l'ipocondrio destro o la pelvi.\n\n" +
+      "Piani adiposi e profili muscolari: profili degli psoas conservati; assenza di masse evidenti dei tessuti molli.\n\n" +
+      "Strutture ossee: regolari i segmenti rachidei e pelvici inclusi.",
     conclusioni:
-      "Reperto radiografico dell'addome a vuoto nei limiti della norma, in assenza di segni radiografici di occlusione intestinale, pneumoperitoneo o calcificazioni patologiche."
+      "Esame radiografico diretto dell'addome nei limiti della norma, in assenza di segni di occlusione o perforazione intestinale."
   },
-  requiredParameters: [],
+  requiredParameters: [
+    "Proiezione eseguita (ortostasi, supino, decubito laterale sinistro)",
+    "Presenza/assenza di livelli idroaerei e di distensione di anse (piccolo intestino vs colon) con calibro stimato",
+    "Presenza/assenza di aria libera sottodiaframmatica o pneumoperitoneo",
+    "Presenza/assenza, sede e dimensioni di eventuali calcificazioni/litiasi radiopache",
+    "Eventuale presenza di corpi estranei radiopachi o coprostasi marcata"
+  ],
   promptRules: [
     "Non inserire markdown, grassetti o tabelle nel testo finale (plain text pulito per il RIS).",
-    "Specificare sempre se l'esame è stato eseguito in ortostatismo (valutabile per pneumoperitoneo e livelli idroaerei) oppure solo in clinostatismo/supino (ricordando il limite nella valutazione dell'aria libera e dei livelli).",
-    "In presenza di livelli idroaerei o distensione d'ansa, indicarne sede prevalente (tenue vs colon), distribuzione (centrali vs periferici) ed eventuale coprostasi rettale/colica.",
-    "Segnalare sempre eventuali immagini radiopache sospette per litiasi (renale, ureterale, vescicale, colecistica) distinguendole dai fleboliti pelvici.",
-    "In caso di dispositivi medicali o corpi estranei (SNG, stent ureterali doppio J, protesi, clip chirurgiche), descriverne presenza e posizione."
+    "Specificare sempre se l'esame è stato eseguito in ortostasi o in decubito supino (influenza la sensibilità per livelli idroaerei e aria libera).",
+    "In presenza di segni di occlusione/subocclusione intestinale descrivere: anse coinvolte (tenue vs colon), grado di distensione, numero/disposizione dei livelli idroaerei ed eventuale assenza di gas in ampolla rettale.",
+    "In presenza di sospetta perforazione segnalare chiaramente la presenza o assenza di aria libera sottodiaframmatica.",
+    "Nelle Conclusioni rimuovere sempre 'nei limiti della norma' se sono presenti livelli idroaerei, distensione, aria libera o litiasi."
   ],
   indications: {
-    urgenza_occlusione: {
-      label: "Sospetta occlusione / Perforazione (PS)",
+    sospetta_occlusione: {
+      label: "Sospetta occlusione / Perforazione",
       promptRules: [
-        "Focalizzare prioritariamente su livelli idroaerei (numero, sede e calibro delle anse), eventuale falda di aria libera sottodiaframmatica e assenza/presenza di gas nel retto."
+        "Focalizzare prioritariamente su livelli idroaerei, calibro delle anse intestinali e presenza/assenza di aria libera sottodiaframmatica."
       ]
     },
-    controllo_stent_litiasi: {
-      label: "Controllo litiasi / Stent doppio J / Coprostasi",
+    ricerca_litiasi: {
+      label: "Sospetta litiasi renale / ureterale",
       promptRules: [
-        "Evidenziare eventuale posizione degli stent ureterali o di formazioni litiasiche radiopache rispetto a precedenti radiogrammi."
+        "Ricercare immagini radiopache lungo le logge renali, i decorsi ureterali e la vescica, segnalando sede e dimensioni approssimative."
       ]
     }
   }
