@@ -1,6 +1,6 @@
 (function () {
   window.__xwayAppBooted = true;
-  window.XWAY_APP_VERSION = "1.0.8";
+  window.XWAY_APP_VERSION = "1.0.9";
 
   var NL = String.fromCharCode(10);
   var CR = String.fromCharCode(13);
@@ -54,6 +54,15 @@
       '<circle cx="7.5" cy="18.5" r="1.6"/>' +
       '<circle cx="18.5" cy="7.5" r="1.6"/>'
     ),
+    male: svgWrap(
+      '<circle cx="10" cy="14" r="5"/>' +
+      '<path d="M13.5 10.5L19 5"/>' +
+      '<path d="M15 5h4v4"/>'
+    ),
+    female: svgWrap(
+      '<circle cx="12" cy="9" r="5"/>' +
+      '<path d="M12 14v7M9 18h6"/>'
+    ),
     lung: svgWrap(
       '<path d="M12 4v8"/>' +
       '<path d="M12 8c-2 0-4.5 1-6 4.5C5 15 4.5 18 6.5 19.5 8 20.5 10 19.5 10 17v-5"/>' +
@@ -65,18 +74,6 @@
     ),
     kidney: svgWrap(
       '<path d="M15.5 4.5c-3.8-1-7.5 1.8-8.2 6.2-.5 3.4.8 7 3.8 8.3 2.5 1.1 5.2.3 6.2-1.8.8-1.7.3-3.5-1.2-4.2-1.1-.5-1.6-1.5-1.2-2.6.5-1.4 1.8-1.9 2.4-3.1.6-1.2.1-2.3-1.8-2.8z"/>'
-    ),
-    prostate: svgWrap(
-      '<circle cx="12" cy="12" r="7.5"/>' +
-      '<circle cx="12" cy="12" r="3"/>' +
-      '<path d="M12 4.5V7M12 17v2.5"/>'
-    ),
-    pelvis: svgWrap(
-      '<circle cx="12" cy="9" r="5"/>' +
-      '<path d="M12 14v7M9 18h6"/>'
-    ),
-    breast: svgWrap(
-      '<path d="M12 20s-6.5-4.3-8.2-8.2C2.4 8.6 4.7 5.5 8 5.5c1.8 0 3.2 1 4 2.4.8-1.4 2.2-2.4 4-2.4 3.3 0 5.6 3.1 4.2 6.3C18.5 15.7 12 20 12 20z"/>'
     ),
     neuro: svgWrap(
       '<path d="M9.5 4a3.5 3.5 0 0 0-3.4 4.2A3.5 3.5 0 0 0 5 14a3.5 3.5 0 0 0 3 3.4V20h2"/>' +
@@ -94,27 +91,6 @@
     )
   };
 
-  function getDistrictIconSvg(dist) {
-    var id = String((dist && dist.id) || "").toLowerCase();
-    var cat = String((dist && dist.category) || "").toUpperCase();
-
-    if (
-      cat === "MSK" ||
-      /bacino|colonna|ortoped|osteo|spalla|ginocchio|caviglia|gomito|piede|polso|mano/.test(id)
-    ) {
-      return DISTRICT_ICONS.msk;
-    }
-    if (/torace|polmone|tep|lungrad/.test(id)) return DISTRICT_ICONS.lung;
-    if (/fegato|colangio|ceus|hcc|shearwave|lirads/.test(id)) return DISTRICT_ICONS.liver;
-    if (/rene|uro|vescica|colica|bosniak|cistouretro/.test(id)) return DISTRICT_ICONS.kidney;
-    if (/prostat|pirads/.test(id)) return DISTRICT_ICONS.prostate;
-    if (/pelvi|ovaio|orads/.test(id)) return DISTRICT_ICONS.pelvis;
-    if (/mammell|birads/.test(id)) return DISTRICT_ICONS.breast;
-    if (/encefalo|orecchio|facciale|neuro/.test(id)) return DISTRICT_ICONS.neuro;
-    if (/angio|aorta|vasc/.test(id)) return DISTRICT_ICONS.vascular;
-    return DISTRICT_ICONS.scan;
-  }
-
   function isMskDistrict(dist) {
     var id = String((dist && dist.id) || "").toLowerCase();
     var cat = String((dist && dist.category) || "").toUpperCase();
@@ -122,6 +98,31 @@
       cat === "MSK" ||
       /bacino|colonna|ortoped|osteo|spalla|ginocchio|caviglia|gomito|piede|polso|mano/.test(id)
     );
+  }
+
+  function isMaleDistrict(dist) {
+    var id = String((dist && dist.id) || "").toLowerCase();
+    var lbl = String((dist && dist.label) || "").toLowerCase();
+    return /prostat|pirads|testicol|scrot|vescica_prostat/.test(id + " " + lbl);
+  }
+
+  function isFemaleDistrict(dist) {
+    var id = String((dist && dist.id) || "").toLowerCase();
+    var lbl = String((dist && dist.label) || "").toLowerCase();
+    return /mammell|birads|ovaio|pelvi_femminile|orads|endometr|utero|annessi/.test(id + " " + lbl);
+  }
+
+  function getDistrictIconSvg(dist) {
+    var id = String((dist && dist.id) || "").toLowerCase();
+    if (isMskDistrict(dist)) return DISTRICT_ICONS.msk;
+    if (isMaleDistrict(dist)) return DISTRICT_ICONS.male;
+    if (isFemaleDistrict(dist)) return DISTRICT_ICONS.female;
+    if (/torace|polmone|tep|lungrad/.test(id)) return DISTRICT_ICONS.lung;
+    if (/fegato|colangio|ceus|hcc|shearwave|lirads/.test(id)) return DISTRICT_ICONS.liver;
+    if (/rene|uro|vescica|colica|bosniak|cistouretro/.test(id)) return DISTRICT_ICONS.kidney;
+    if (/encefalo|orecchio|facciale|neuro/.test(id)) return DISTRICT_ICONS.neuro;
+    if (/angio|aorta|vasc/.test(id)) return DISTRICT_ICONS.vascular;
+    return DISTRICT_ICONS.scan;
   }
 
   var state = {
@@ -539,43 +540,47 @@
 
     var allDistricts = safeGetDistricts(selection.modality);
     var hasMsk = allDistricts.some(isMskDistrict);
-    if (!hasMsk) {
+    var hasMale = allDistricts.some(isMaleDistrict);
+    var hasFemale = allDistricts.some(isFemaleDistrict);
+
+    if (
+      (state.districtFilter === "MSK" && !hasMsk) ||
+      (state.districtFilter === "MALE" && !hasMale) ||
+      (state.districtFilter === "FEMALE" && !hasFemale)
+    ) {
       state.districtFilter = "ALL";
     }
 
-    var visibleDistricts =
-      state.districtFilter === "MSK"
-        ? allDistricts.filter(isMskDistrict)
-        : allDistricts;
+    var visibleDistricts = allDistricts.filter(function (d) {
+      if (state.districtFilter === "MSK") return isMskDistrict(d);
+      if (state.districtFilter === "MALE") return isMaleDistrict(d);
+      if (state.districtFilter === "FEMALE") return isFemaleDistrict(d);
+      return true;
+    });
 
     els.districtBar.innerHTML = "";
 
-    /* Filtro rapido Tutti / MSK quando la metodica contiene template osteomuscolari */
-    if (hasMsk) {
-      var allBtn = document.createElement("button");
-      allBtn.type = "button";
-      allBtn.className = "district-pill" + (state.districtFilter === "ALL" ? " is-active" : "");
-      allBtn.style.opacity = state.districtFilter === "ALL" ? "1" : "0.8";
-      allBtn.innerHTML = "<span>Tutti</span>";
-      allBtn.addEventListener("click", function () {
-        state.districtFilter = "ALL";
-        applySelection(state.selection, true);
-        safeFocusInput();
-      });
-      els.districtBar.appendChild(allBtn);
+    /* Filtri rapidi contestuali: Tutti / MSK / Uomo / Donna */
+    if (hasMsk || hasMale || hasFemale) {
+      function addFilterBtn(key, label, iconHtml, title) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "district-pill" + (state.districtFilter === key ? " is-active" : "");
+        b.style.opacity = state.districtFilter === key ? "1" : "0.85";
+        b.innerHTML = (iconHtml || "") + "<span>" + escapeHtml(label) + "</span>";
+        if (title) b.title = title;
+        b.addEventListener("click", function () {
+          state.districtFilter = key;
+          applySelection(state.selection, true);
+          safeFocusInput();
+        });
+        els.districtBar.appendChild(b);
+      }
 
-      var mskBtn = document.createElement("button");
-      mskBtn.type = "button";
-      mskBtn.className = "district-pill" + (state.districtFilter === "MSK" ? " is-active" : "");
-      mskBtn.style.opacity = state.districtFilter === "MSK" ? "1" : "0.85";
-      mskBtn.innerHTML = DISTRICT_ICONS.msk + "<span>MSK</span>";
-      mskBtn.title = "Filtra solo referti osteomuscolari";
-      mskBtn.addEventListener("click", function () {
-        state.districtFilter = "MSK";
-        applySelection(state.selection, true);
-        safeFocusInput();
-      });
-      els.districtBar.appendChild(mskBtn);
+      addFilterBtn("ALL", "Tutti", "", "Mostra tutti i referti della metodica");
+      if (hasMsk) addFilterBtn("MSK", "MSK", DISTRICT_ICONS.msk, "Filtra referti osteomuscolari");
+      if (hasMale) addFilterBtn("MALE", "Uomo", DISTRICT_ICONS.male, "Filtra Prostata / Testicolo");
+      if (hasFemale) addFilterBtn("FEMALE", "Donna", DISTRICT_ICONS.female, "Filtra Mammella / Ovaio / Endometriosi");
     }
 
     visibleDistricts.forEach(function (dist) {
