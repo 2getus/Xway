@@ -15,14 +15,24 @@ window.XWAY_TEMPLATES_INDEX.register({
     conclusioni:
       "Reperto radiografico della colonna nei limiti della norma, in assenza di cedimenti somatici, rime di frattura o alterazioni degenerative significative."
   },
-  requiredParameters: [],
+  requiredParameters: [
+    "Tratto esaminato (cervicale, dorsale, lombo-sacrale o in toto), proiezioni eseguite e decubito (ortostatismo vs clinostatismo)",
+    "Regime dell'esame (elettivo vs urgenza / PS)",
+    "Allineamento e curve fisiologiche (conservate, rettilineizzazione, iperlordosi/ipercifosi; in caso di scoliosi: tratto, convessità destro/sinistro-convessa ed eventuale angolo di Cobb)",
+    "In caso di cedimenti somatici o fratture: metamero esatto, sede della riduzione in altezza (muro anteriore, limitante superiore/inferiore, biconcavo), grado approssimativo ed eventuale retropulsione del muro posteriore",
+    "In caso di spondilolistesi: livello esatto, direzione (anterolistesi/retrolistesi) e grado (es. I-IV secondo Meyerding)",
+    "In caso di spondiloartrosi/discopatia: livelli esatti della riduzione degli spazi intersomatici, dell'osteofitosi marginale e dell'artrosi interapofisaria",
+    "Eventuali mezzi di sintesi / esiti chirurgici (tipo, livelli interessati, allineamento e segni di mobilizzazione)"
+  ],
   promptRules: [
     "Non inserire markdown, grassetti o tabelle nel testo finale (plain text pulito per il RIS).",
     "Specificare sempre il tratto esaminato (cervicale, dorsale o lombo-sacrale) e se l'esame è stato eseguito in ortostatismo o clinostatismo.",
     "In presenza di deviazioni scoliotiche o atteggiamento scoliotico, indicarne sempre la convessità (destro- o sinistro-convessa) e il tratto interessato (eventuale angolo di Cobb se misurato).",
     "In caso di cedimenti somatici/crolli vertebrali, indicare sempre il metamero esatto, la sede prevalente della riduzione in altezza (muro anteriore, limitante superiore/inferiore, biconcavo) ed eventuale retropulsione del muro posteriore.",
     "In caso di spondilolistesi, indicare livello, direzione (anterolistesi/retrolistesi) e grado (es. I grado secondo Meyerding).",
-    "In presenza di spondiloartrosi/discopatia, riportare i livelli esatti della riduzione in altezza degli spazi intersomatici, degli osteofiti marginali e dell'artrosi interapofisaria."
+    "In presenza di spondiloartrosi/discopatia, riportare i livelli esatti della riduzione in altezza degli spazi intersomatici, degli osteofiti marginali e dell'artrosi interapofisaria.",
+    "In presenza di mezzi di sintesi o esiti di stabilizzazione/artrodesi/vertebroplastica, specificare sempre i metameri coinvolti, il corretto posizionamento e l'eventuale assenza/presenza di segni di mobilizzazione.",
+    "Nelle Conclusioni rimuovere sempre 'nei limiti della norma' se negli appunti sono presenti cedimenti somatici, fratture, listesi, scoliosi significativa o alterazioni degenerative marcate."
   ],
   indications: {
     trauma_crollo: {
