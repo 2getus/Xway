@@ -1,6 +1,6 @@
 (function () {
   window.__xwayAppBooted = true;
-  window.XWAY_APP_VERSION = "2.0.6";
+  window.XWAY_APP_VERSION = "2.0.7";
 
   var NL = String.fromCharCode(10);
   var CR = String.fromCharCode(13);
@@ -97,6 +97,7 @@
       id: "digerente",
       label: "Digerente (Fegato / Pancreas / Intestino)",
       icon: ORGAN_ICONS.digerente,
+      twoStepModality: true,
       match: function (item) {
         var id = String(item.id || "").toLowerCase();
         var s = String(id + " " + (item.label || "")).toLowerCase();
@@ -472,7 +473,7 @@
 
     els.districtBar.innerHTML = "";
 
-    /* MODALITA A 2 STEP PER OSTEOARTICOLARE (MSK) */
+    /* MODALITA A 2 STEP (DIGERENTE e OSTEOARTICOLARE/MSK) */
     if (currentGroup.twoStepModality) {
       els.districtBar.style.flexDirection = "column";
       els.districtBar.style.alignItems = "flex-start";
