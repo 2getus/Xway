@@ -6,41 +6,46 @@ window.XWAY_TEMPLATES_INDEX.register({
   hasContrast: true,
   defaultReportTemplate: {
     tecnica:
-      "Esame RM multiparametrico (mpMRI) della prostata eseguito con bobina di superficie multicanale in accordo alle linee guida PI-RADS v2.1, comprendente sequenze T2-pesate ad alta risoluzione (assiale, sagittale, coronale), sequenze di diffusione (DWI con mappa ADC e alto valore b >= 1400 s/mm2) e studio dinamico con mezzo di contrasto paramagnetico e.v. (DCE). Qualità diagnostica (PI-QUAL): adeguata.",
+      "Esame RM multiparametrico (mpMRI) della prostata eseguito in conformità ai criteri PI-RADS v2.1 con bobina phased-array mediante sequenze TSE T2-pesate sui piani assiale, coronale e sagittale, sequenze T1-pesate assiali per valutazione di eventuali fenomeni emorragici e linfoadenopatie, studio in diffusione (DWI) con calcolo delle mappe ADC e acquisizione dinamica perfusionale (DCE) dopo somministrazione e.v. di mezzo di contrasto paramagnetico.",
     reperti:
-      "Volume prostatico e PSA density: prostata di dimensioni [AP x LL x CC mm], volume stimato circa [XX] cc. PSA totale: [X,X] ng/ml (PSA density: [0,XX] ng/ml/cc).\n\n" +
-      "Zona di transizione (TZ): note di iperplasia prostatica benigna (IPB) con noduli capsulati tipici, in assenza di lesioni focali sospette per neoplasia clinicamente significativa.\n\n" +
-      "Zona periferica (PZ): regolare e omogeneo segnale T2-pesato bilateralmente, in assenza di restrizione focale della diffusione (DWI/ADC) o potenziamento precoce asimmetrico allo studio DCE.\n\n" +
-      "Capsula prostatica, vescicole seminali e fasci neurovascolari: profilo capsulare regolare e continuo, privo di segni di estensione extraprostatica (EPE). Vescicole seminali simmetriche e normodistese. Fasci neurovascolari liberi.\n\n" +
-      "Linfonodi e strutture ossee pelviche: assenza di linfoadenomegalie pelviche/otturatorie o lesioni focali ossee sospette nei segmenti scheletrici inclusi. Regolare aspetto della vescica per quanto visualizzabile.",
+      "Volume e morfologia ghiandolare: prostata di dimensioni [X x Y x Z] cm, volume stimato [X] cc (densità PSA da correlare clinicamente). Qualità diagnostica adeguata. Assenza di significativi fenomeni emorragici intra-ghiandolari nelle sequenze T1-pesate.\n\n" +
+      "Zona Periferica (PZ): segnale omogeneamente iperintenso nelle sequenze T2-pesate, privo di aree focali sospette con restrizione della diffusione o enhancement precoce focale (PI-RADS 1).\n\n" +
+      "Zona di Transizione (TZ): modesta iperplasia stromale/ghiandolare benigna con noduli ben capsulati (typical nodules), privi di reperti atipici o restrizione significativa della diffusione (PI-RADS 1/2).\n\n" +
+      "Capsula prostatica, fasci neurovascolari e vescicole seminali: regolare profilo della capsula prostatica, privo di segni di estensione extraprostatica. Fasci neurovascolari liberi. Vescicole seminali simmetriche e di regolare segnale.\n\n" +
+      "Linfonodi e scheletro pelvico: assenza di linfoadenomegalie pelviche significative. Regolare intensità di segnale della midollare ossea dei segmenti pelvici inclusi.",
     conclusioni:
-      "Esame RM multiparametrico della prostata negativo per lesioni focali sospette per neoplasia clinicamente significativa (PI-RADS v2.1: 1-2)."
+      "Esame RM multiparametrico della prostata secondo criteri PI-RADS v2.1: Categoria complessiva PI-RADS 1/2 (probabilità molto bassa/bassa di neoplasia prostatica clinicamente significativa)."
   },
-  requiredParameters: [],
+  requiredParameters: [
+    "Sede anatomica della lesione secondo mappa settoriale (Base / Midgland / Apex; lato dx/sn; zona PZ a/pm/pl, TZ a/p, CZ o AFS)",
+    "Dimensione massima della lesione in mm o cm (soglia critica 1,5 cm per PI-RADS 4 vs 5)",
+    "Punteggio T2W (1-5), critico per la Zona di Transizione (TZ)",
+    "Punteggio DWI/ADC (1-5), critico per la Zona Periferica (PZ) e per l'upgrade TZ (T2W=2 + DWI>=4 -> PI-RADS 3)",
+    "Esito DCE (Positivo vs Negativo, rilevante per PZ score 3)",
+    "Valutazione di estensione extraprostatica (EPE), fasci neurovascolari (NVB) e vescicole seminali (SVI)"
+  ],
   promptRules: [
     "Non inserire markdown, grassetti o tabelle nel testo finale (plain text pulito per il RIS).",
-    "Applicare rigorosamente i criteri PI-RADS v2.1: nella Zona Periferica (PZ) la sequenza dominante è la DWI/ADC (con ruolo ancillare della DCE per il passaggio da PI-RADS 3 a PI-RADS 4); nella Zona di Transizione (TZ) la sequenza dominante è la T2W (con ruolo ancillare della DWI per il passaggio da PI-RADS 3 a PI-RADS 4 in caso di DWI >= 4).",
-    "Per ogni lesione target (PI-RADS >= 3), riportare sempre in modo ordinato: sede anatomica precisa (lobo dx/sn, zona PZ/TZ/CZ/AFS, livello base/zona media/apice, anteriore/posteriore/laterale/mediale), diametro massimo in mm, punteggio T2, DWI/ADC (con valore ADC se fornito), esito DCE (positiva/negativa), punteggio PI-RADS v2.1 finale e rapporto con la capsula prostatica (eventuale contatto capsulare >= 10 mm o EPE franca).",
-    "Riportare sempre volume prostatico e PSA density (PSAD) se i dati sono forniti dal medico; non inventare valori numerici mancanti, lasciare il segnaposto pulito.",
-    "In caso di lesioni sospette, valutare sempre eventuale invasione delle vescicole seminali (SVI), dei fasci neurovascolari, dello sfintere uretrale esterno, del collo vescicale e dei linfonodi pelvici/otturatori."
+    "Indicare esplicitamente nella Tecnica che l'esame è conforme ai criteri PI-RADS v2.1.",
+    "Riportare sempre dimensioni (L x W x H cm), volume in cc ed eventuale densità PSA se fornita negli appunti, oltre alla presenza/assenza di emorragia post-bioptica in T1.",
+    "Elencare le lesioni in ordine di severità (punteggio più alto, poi dimensione maggiore) utilizzando la nomenclatura settoriale PI-RADS v2.1 (Base, Midgland, Apex; destra/sinistra; PZ anteriore/postero-mediale/postero-laterale, TZ anteriore/posteriore, CZ, AFS).",
+    "Per ogni lesione focale riportare sempre: sede anatomica precisa, dimensione massima in mm o cm (soglia >= 1,5 cm per PI-RADS 5), punteggio T2W (1-5), punteggio DWI/ADC (1-5), esito DCE (Positivo se enhancement focale precoce o contemporaneo al parenchima sano corrispondente a lesione T2/DWI; Negativo altrimenti) e stato del margine prostatico.",
+    "Applicare correttamente l'upgrade della Zona di Transizione (TZ): un nodulo atipico T2W = 2 (incompletamente o quasi completamente capsulato) passa a PI-RADS 3 se presenta DWI >= 4.",
+    "Per la Zona Periferica (PZ), la sequenza dominante è la DWI; se DWI = 3, un'area DCE positiva fa salire la categoria complessiva a PI-RADS 4.",
+    "Esplicitare sempre il coinvolgimento o la distanza (in cm/mm) dai fasci neurovascolari (NVB, posizioni ore 5 e 7), lo stato dell'angolo retto-prostatico e l'eventuale invasione delle vescicole seminali (SVI).",
+    "Nelle Conclusioni rimuovere sempre 'PI-RADS 1/2' se sono presenti lesioni >= PI-RADS 3 e riportare la categoria PI-RADS complessiva."
   ],
   indications: {
     biopsia_naive: {
-      label: "PSA elevato / Paziente biopsy-naive",
+      label: "Paziente biopsy-naive / PSA elevato",
       promptRules: [
-        "Focalizzare sull'identificazione di eventuali lesioni target PI-RADS >= 3, riportando il settore anatomico esatto per guidare il campionamento mirato e il calcolo della PSA density."
+        "Indicare chiaramente le lesioni PI-RADS >= 3 da sottoporre a eventuale biopsia mirata fusion, specificando sede esatta (mappa settoriale) e dimensione massima."
       ]
     },
     sorveglianza_attiva: {
-      label: "Sorveglianza attiva / Precedente biopsia negativa",
+      label: "Sorveglianza attiva / Rivalutazione",
       promptRules: [
-        "Confrontare con eventuali RM precedenti descrivendo variazioni dimensionali, di restrizione alla diffusione o di categoria (PRECISE se applicabile)."
-      ]
-    },
-    stadiazione: {
-      label: "Stadiazione locale di neoplasia nota",
-      promptRules: [
-        "Evidenziare prioritariamente l'estensione extraprostatica (EPE), il contatto capsulare, l'invasione delle vescicole seminali (SVI), dei fasci neurovascolari e lo stato linfonodale/osseo."
+        "Confrontare le dimensioni e il punteggio PI-RADS rispetto al controllo precedente segnalando eventuale stabilità o progressione."
       ]
     }
   }
