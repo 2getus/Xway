@@ -1,6 +1,6 @@
 (function () {
   window.__xwayAppBooted = true;
-  window.XWAY_APP_VERSION = "1.0.7";
+  window.XWAY_APP_VERSION = "1.0.8";
 
   var NL = String.fromCharCode(10);
   var CR = String.fromCharCode(13);
@@ -35,10 +35,100 @@
     ]
   };
 
+  /* =========================================================
+     ICONE SVG MINIMALISTE PER LA DISTRICT BAR (OPZIONE B)
+     ========================================================= */
+  function svgWrap(paths) {
+    return (
+      '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+      'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ' +
+      'style="flex-shrink:0;opacity:0.9;" aria-hidden="true">' +
+      paths +
+      "</svg>"
+    );
+  }
+
+  var DISTRICT_ICONS = {
+    msk: svgWrap(
+      '<path d="M17 5.5a2.5 2.5 0 0 1 1.5 4.5l-8.5 8.5a2.5 2.5 0 1 1-3.5-3.5l8.5-8.5A2.5 2.5 0 0 1 17 5.5z"/>' +
+      '<circle cx="7.5" cy="18.5" r="1.6"/>' +
+      '<circle cx="18.5" cy="7.5" r="1.6"/>'
+    ),
+    lung: svgWrap(
+      '<path d="M12 4v8"/>' +
+      '<path d="M12 8c-2 0-4.5 1-6 4.5C5 15 4.5 18 6.5 19.5 8 20.5 10 19.5 10 17v-5"/>' +
+      '<path d="M12 8c2 0 4.5 1 6 4.5C19 15 19.5 18 17.5 19.5 16 20.5 14 19.5 14 17v-5"/>'
+    ),
+    liver: svgWrap(
+      '<path d="M4 13.5C4 8.8 8.2 6 13.5 6H19c1.2 0 2 1 1.8 2.2-.5 3.4-2.8 6.8-7.3 8.8-2.8 1.2-5.3 1-7.2 0C4.8 16.2 4 15 4 13.5z"/>' +
+      '<path d="M11 6.5c.2 2.5.8 5 2 7"/>'
+    ),
+    kidney: svgWrap(
+      '<path d="M15.5 4.5c-3.8-1-7.5 1.8-8.2 6.2-.5 3.4.8 7 3.8 8.3 2.5 1.1 5.2.3 6.2-1.8.8-1.7.3-3.5-1.2-4.2-1.1-.5-1.6-1.5-1.2-2.6.5-1.4 1.8-1.9 2.4-3.1.6-1.2.1-2.3-1.8-2.8z"/>'
+    ),
+    prostate: svgWrap(
+      '<circle cx="12" cy="12" r="7.5"/>' +
+      '<circle cx="12" cy="12" r="3"/>' +
+      '<path d="M12 4.5V7M12 17v2.5"/>'
+    ),
+    pelvis: svgWrap(
+      '<circle cx="12" cy="9" r="5"/>' +
+      '<path d="M12 14v7M9 18h6"/>'
+    ),
+    breast: svgWrap(
+      '<path d="M12 20s-6.5-4.3-8.2-8.2C2.4 8.6 4.7 5.5 8 5.5c1.8 0 3.2 1 4 2.4.8-1.4 2.2-2.4 4-2.4 3.3 0 5.6 3.1 4.2 6.3C18.5 15.7 12 20 12 20z"/>'
+    ),
+    neuro: svgWrap(
+      '<path d="M9.5 4a3.5 3.5 0 0 0-3.4 4.2A3.5 3.5 0 0 0 5 14a3.5 3.5 0 0 0 3 3.4V20h2"/>' +
+      '<path d="M14.5 4a3.5 3.5 0 0 1 3.4 4.2A3.5 3.5 0 0 1 19 14a3.5 3.5 0 0 1-3 3.4V20h-2"/>' +
+      '<path d="M12 4v16"/>'
+    ),
+    vascular: svgWrap(
+      '<path d="M12 3v7"/>' +
+      '<path d="M12 10l-5 11"/>' +
+      '<path d="M12 10l5 11"/>'
+    ),
+    scan: svgWrap(
+      '<rect x="4" y="4" width="16" height="16" rx="3"/>' +
+      '<path d="M4 12h16M12 4v16"/>'
+    )
+  };
+
+  function getDistrictIconSvg(dist) {
+    var id = String((dist && dist.id) || "").toLowerCase();
+    var cat = String((dist && dist.category) || "").toUpperCase();
+
+    if (
+      cat === "MSK" ||
+      /bacino|colonna|ortoped|osteo|spalla|ginocchio|caviglia|gomito|piede|polso|mano/.test(id)
+    ) {
+      return DISTRICT_ICONS.msk;
+    }
+    if (/torace|polmone|tep|lungrad/.test(id)) return DISTRICT_ICONS.lung;
+    if (/fegato|colangio|ceus|hcc|shearwave|lirads/.test(id)) return DISTRICT_ICONS.liver;
+    if (/rene|uro|vescica|colica|bosniak|cistouretro/.test(id)) return DISTRICT_ICONS.kidney;
+    if (/prostat|pirads/.test(id)) return DISTRICT_ICONS.prostate;
+    if (/pelvi|ovaio|orads/.test(id)) return DISTRICT_ICONS.pelvis;
+    if (/mammell|birads/.test(id)) return DISTRICT_ICONS.breast;
+    if (/encefalo|orecchio|facciale|neuro/.test(id)) return DISTRICT_ICONS.neuro;
+    if (/angio|aorta|vasc/.test(id)) return DISTRICT_ICONS.vascular;
+    return DISTRICT_ICONS.scan;
+  }
+
+  function isMskDistrict(dist) {
+    var id = String((dist && dist.id) || "").toLowerCase();
+    var cat = String((dist && dist.category) || "").toUpperCase();
+    return (
+      cat === "MSK" ||
+      /bacino|colonna|ortoped|osteo|spalla|ginocchio|caviglia|gomito|piede|polso|mano/.test(id)
+    );
+  }
+
   var state = {
     user: null,
     theme: "blackboard",
     selection: null,
+    districtFilter: "ALL",
     priorText: "",
     priorDate: "",
     priorRedactionsCount: 0,
@@ -447,13 +537,53 @@
       btn.classList.toggle("is-active", isMatch);
     });
 
-    var districts = safeGetDistricts(selection.modality);
+    var allDistricts = safeGetDistricts(selection.modality);
+    var hasMsk = allDistricts.some(isMskDistrict);
+    if (!hasMsk) {
+      state.districtFilter = "ALL";
+    }
+
+    var visibleDistricts =
+      state.districtFilter === "MSK"
+        ? allDistricts.filter(isMskDistrict)
+        : allDistricts;
+
     els.districtBar.innerHTML = "";
-    districts.forEach(function (dist) {
+
+    /* Filtro rapido Tutti / MSK quando la metodica contiene template osteomuscolari */
+    if (hasMsk) {
+      var allBtn = document.createElement("button");
+      allBtn.type = "button";
+      allBtn.className = "district-pill" + (state.districtFilter === "ALL" ? " is-active" : "");
+      allBtn.style.opacity = state.districtFilter === "ALL" ? "1" : "0.8";
+      allBtn.innerHTML = "<span>Tutti</span>";
+      allBtn.addEventListener("click", function () {
+        state.districtFilter = "ALL";
+        applySelection(state.selection, true);
+        safeFocusInput();
+      });
+      els.districtBar.appendChild(allBtn);
+
+      var mskBtn = document.createElement("button");
+      mskBtn.type = "button";
+      mskBtn.className = "district-pill" + (state.districtFilter === "MSK" ? " is-active" : "");
+      mskBtn.style.opacity = state.districtFilter === "MSK" ? "1" : "0.85";
+      mskBtn.innerHTML = DISTRICT_ICONS.msk + "<span>MSK</span>";
+      mskBtn.title = "Filtra solo referti osteomuscolari";
+      mskBtn.addEventListener("click", function () {
+        state.districtFilter = "MSK";
+        applySelection(state.selection, true);
+        safeFocusInput();
+      });
+      els.districtBar.appendChild(mskBtn);
+    }
+
+    visibleDistricts.forEach(function (dist) {
       var pill = document.createElement("button");
       pill.type = "button";
       pill.className = "district-pill" + (dist.id === selection.district.id ? " is-active" : "");
       pill.innerHTML =
+        getDistrictIconSvg(dist) +
         "<span>" + escapeHtml(dist.label) + "</span>" +
         '<span class="district-pill-tag">' + escapeHtml(dist.badge) + "</span>";
       pill.addEventListener("click", function () {
@@ -489,6 +619,7 @@
   els.modalityButtons.forEach(function (btn) {
     btn.addEventListener("click", function () {
       var mod = btn.getAttribute("data-modality");
+      state.districtFilter = "ALL";
       var districts = safeGetDistricts(mod);
       if (districts.length) {
         var nextSel = safeResolveSelection(mod, districts[0].id);
