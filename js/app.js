@@ -1,6 +1,6 @@
 (function () {
   window.__xwayAppBooted = true;
-  window.XWAY_APP_VERSION = "2.0.8";
+  window.XWAY_APP_VERSION = "2.0.9";
 
   var NL = String.fromCharCode(10);
   var CR = String.fromCharCode(13);
@@ -313,6 +313,7 @@
     mdcAge: document.getElementById("mdcAge"),
     mdcSex: document.getElementById("mdcSex"),
     mdcDirectEgfr: document.getElementById("mdcDirectEgfr"),
+    mdcIodineConc: document.getElementById("mdcIodineConc"),
     mdcRenalBadge: document.getElementById("mdcRenalBadge"),
     mdcRenalNote: document.getElementById("mdcRenalNote"),
     mdcVolumeOut: document.getElementById("mdcVolumeOut"),
@@ -619,7 +620,8 @@
         creatinine: els.mdcCreatinine.value,
         age: els.mdcAge.value,
         sex: els.mdcSex.value,
-        directEgfr: els.mdcDirectEgfr.value
+        directEgfr: els.mdcDirectEgfr.value,
+        iodineConc: els.mdcIodineConc ? els.mdcIodineConc.value : 350
       });
       els.mdcRenalBadge.className = "mdc-renal-badge level-" + result.renal.level;
       els.mdcRenalBadge.textContent = result.renal.badge;
@@ -641,7 +643,7 @@
       toggleContrastDrawer(false);
     });
   }
-  [els.mdcWeight, els.mdcCreatinine, els.mdcAge, els.mdcSex, els.mdcDirectEgfr].forEach(function (inp) {
+  [els.mdcWeight, els.mdcCreatinine, els.mdcAge, els.mdcSex, els.mdcDirectEgfr, els.mdcIodineConc].forEach(function (inp) {
     if (!inp) return;
     inp.addEventListener("input", recalculateContrast);
     inp.addEventListener("change", recalculateContrast);
