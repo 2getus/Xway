@@ -1,6 +1,6 @@
 (function () {
   window.__xwayAppBooted = true;
-  window.XWAY_APP_VERSION = "2.0.3";
+  window.XWAY_APP_VERSION = "2.0.4";
 
   var NL = String.fromCharCode(10);
   var CR = String.fromCharCode(13);
@@ -164,6 +164,8 @@
     }
   ];
 
+  var MOD_ORDER = { RX: 1, ETG: 2, TC: 3, RMN: 4 };
+
   var FALLBACK_ITEMS = [
     { modality: "RMN", id: "rm_prostata", label: "RM Prostata Multiparametrica", badge: "PI-RADS v2.1", hasContrast: true },
     { modality: "ETG", id: "eco_testicolo_scroto", label: "Ecografia Testicolo / Scroto", badge: "Urgenza", hasContrast: false },
@@ -172,6 +174,8 @@
     { modality: "TC", id: "uro_tc", label: "Uro-TC con MdC", badge: "Master", hasContrast: true },
     { modality: "RMN", id: "rm_fegato", label: "RM Fegato Multiparametrica", badge: "LI-RADS", hasContrast: true },
     { modality: "TC", id: "tc_torace_lungrads", label: "TC Torace Noduli", badge: "Lung-RADS v2026", hasContrast: true },
+    { modality: "RX", id: "rx_colonna", label: "RX Colonna", badge: "Master", category: "MSK", hasContrast: false },
+    { modality: "RX", id: "rx_bacino", label: "RX Bacino", badge: "Master", category: "MSK", hasContrast: false },
     { modality: "RMN", id: "rm_ginocchio", label: "RM Ginocchio (MSK)", badge: "Master", category: "MSK", hasContrast: false },
     { modality: "RMN", id: "rm_encefalo", label: "RM Encefalo", badge: "Master", hasContrast: true },
     { modality: "ETG", id: "eco_addome_completo", label: "Ecografia Addome Completo", badge: "Master", hasContrast: false },
@@ -182,7 +186,7 @@
   function collectAllExams() {
     var items = [];
     var seen = {};
-    var mods = ["RMN", "TC", "ETG", "RX"];
+    var mods = ["RX", "ETG", "TC", "RMN"];
 
     if (window.XWAY_RADS_CATALOG && window.XWAY_RADS_CATALOG.modalities) {
       mods.forEach(function (mod) {
@@ -254,6 +258,7 @@
     user: null,
     theme: "blackboard",
     activeOrgan: "uomo",
+    activeModalityFilter: "ALL",
     selection: null,
     priorText: "",
     priorDate: "",
@@ -412,6 +417,7 @@
       btn.innerHTML = grp.icon;
       btn.addEventListener("click", function () {
         state.activeOrgan = grp.id;
+        state.activeModalityFilter = "ALL";
         var grpExams = collectAllExams().filter(grp.match);
         renderOrganNav();
         if (grpExams.length) {
@@ -430,15 +436,77 @@
     var allExams = collectAllExams();
     var currentGroup =
       ORGAN_GROUPS.find(function (g) { return g.id === state.activeOrgan; }) || ORGAN_GROUPS[0];
-    var groupExams = allExams.filter(currentGroup.match);
+    var groupExams = allExams
+      .filter(currentGroup.match)
+      .slice()
+      .sort(function (a, b) {
+        return (MOD_ORDER[a.modality] || 99) - (MOD_ORDER[b.modality] || 99);
+      });
+
+    /* Rileva le tecniche presenti nell'organo corrente (RX / ETG / TC / RMN) */
+    var availableMods = [];
+    ["RX", "ETG", "TC", "RMN"].forEach(function (m) {
+      if (groupExams.some(function (e) { return e.modality === m; })) {
+        availableMods.push(m);
+      }
+    });
+
+    if (
+      state.activeModalityFilter !== "ALL" &&
+      availableMods.indexOf(state.activeModalityFilter) === -1
+    ) {
+      state.activeModalityFilter = "ALL";
+    }
+
+    var visibleExams =
+      state.activeModalityFilter === "ALL"
+        ? groupExams
+        : groupExams.filter(function (e) { return e.modality === state.activeModalityFilter; });
 
     els.districtBar.innerHTML = "";
-    groupExams.forEach(function (exam) {
+
+    /* Se ci sono piu tecniche (es. in MSK: RX, ETG, TC, RMN), mostra il mini-filtro tecnica */
+    if (availableMods.length > 1) {
+      var filterWrap = document.createElement("div");
+      filterWrap.style.cssText =
+        "display:inline-flex;align-items:center;gap:4px;margin-right:8px;padding-right:8px;border-right:1px solid var(--border-subtle);flex-shrink:0;";
+
+      var allBtn = document.createElement("button");
+      allBtn.type = "button";
+      allBtn.className = "mini-chip-btn" + (state.activeModalityFilter === "ALL" ? " is-active" : "");
+      allBtn.textContent = "Tutte";
+      allBtn.style.fontWeight = state.activeModalityFilter === "ALL" ? "700" : "500";
+      allBtn.addEventListener("click", function () {
+        state.activeModalityFilter = "ALL";
+        applySelection(state.selection, true);
+        safeFocusInput();
+      });
+      filterWrap.appendChild(allBtn);
+
+      availableMods.forEach(function (m) {
+        var mb = document.createElement("button");
+        mb.type = "button";
+        mb.className = "mini-chip-btn" + (state.activeModalityFilter === m ? " is-active" : "");
+        mb.textContent = m;
+        mb.style.fontWeight = state.activeModalityFilter === m ? "700" : "500";
+        mb.addEventListener("click", function () {
+          state.activeModalityFilter = m;
+          var firstInMod = groupExams.find(function (e) { return e.modality === m; });
+          applySelection(firstInMod ? buildSelectionFromExam(firstInMod) : state.selection, !firstInMod);
+          safeFocusInput();
+        });
+        filterWrap.appendChild(mb);
+      });
+
+      els.districtBar.appendChild(filterWrap);
+    }
+
+    visibleExams.forEach(function (exam) {
       var pill = document.createElement("button");
       pill.type = "button";
       pill.className = "district-pill" + (exam.id === selection.district.id ? " is-active" : "");
       pill.innerHTML =
-        '<span class="district-pill-tag" style="margin-right:4px;opacity:0.85;">' +
+        '<span class="district-pill-tag" style="margin-right:4px;opacity:0.9;">' +
         escapeHtml(exam.modality) +
         "</span>" +
         "<span>" +
