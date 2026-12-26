@@ -1,5 +1,5 @@
 window.XWAY_RADS_CATALOG = {
-  version: "1.2.0",
+  version: "1.3.0",
   modalities: {
     TC: {
       label: "Tomografia Computerizzata (TC)",
@@ -48,7 +48,12 @@ window.XWAY_RADS_CATALOG = {
         { id: "rm_retto", label: "RM Retto (Stadiazione / Post-Neoadiuvante)", badge: "Master" },
         { id: "rm_colangio", label: "Colangio-RM (MRCP)", badge: "Master" },
         { id: "rm_entero", label: "Entero-RM (MR Enterography)", badge: "ECCO-ESGAR" },
+        { id: "rm_bacino", label: "RM Bacino / Anche (MSK)", badge: "Master" },
+        { id: "rm_caviglia", label: "RM Caviglia (MSK)", badge: "Master" },
         { id: "rm_ginocchio", label: "RM Ginocchio (MSK)", badge: "Master" },
+        { id: "rm_gomito", label: "RM Gomito (MSK)", badge: "Master" },
+        { id: "rm_piede", label: "RM Piede / Avampiede (MSK)", badge: "Master" },
+        { id: "rm_polso_mano", label: "RM Polso / Mano (MSK)", badge: "Master" },
         { id: "rm_spalla", label: "RM Spalla (MSK)", badge: "Master" }
       ]
     }
