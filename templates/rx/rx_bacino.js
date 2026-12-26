@@ -14,12 +14,20 @@ window.XWAY_TEMPLATES_INDEX.register({
     conclusioni:
       "Reperto radiografico del bacino nei limiti della norma, in assenza di rime di frattura o alterazioni artrosiche significative delle articolazioni coxo-femorali."
   },
-  requiredParameters: [],
+  requiredParameters: [
+    "Proiezioni eseguite (AP standard, assiale d'anca, oblique/inlet/outlet) e regime (urgenza vs elettivo)",
+    "In caso di trauma o frattura: sede anatomica esatta e lateralità (collo femorale, regione pertrocanterica, sottotrocanterica, branca ileo-/ischio-pubica, acetabolo, ala iliaca, sinfisi pubica)",
+    "Morfologia ed eventuale scomposizione della frattura (composta/scomposta, angolazione, risalita del trocantere, interruzione dell'arco di Shenton)",
+    "In caso di coxartrosi: lateralità (destra/sinistra/bilaterale) e grado/segni (riduzione rima articolare, osteofitosi, sclerosi subcondrale, geodi)",
+    "In caso di protesi d'anca (PTA / endoprotesi): lateralità, tipo di impianto, allineamento/lussazione ed eventuali segni di mobilizzazione, osteolisi periprotesica o frattura periprotesica"
+  ],
   promptRules: [
     "Non inserire markdown, grassetti o tabelle nel testo finale (plain text pulito per il RIS).",
     "In caso di trauma o sospetta frattura del collo femorale/bacino, valutare con massima attenzione l'arco di Shenton, i colli femorali, le regioni pertrocanteriche, le branche ileo- ed ischio-pubiche, la sinfisi pubica (diastasi) e le articolazioni sacro-iliache; in caso di dubbio clinico persistente, ricordare l'indicazione ad approfondimento TC o RM.",
+    "In caso di frattura, specificare sempre sede esatta, lateralità, grado di scomposizione/angolazione ed eventuale interessamento articolare o interruzione dell'anello pelvico.",
     "In caso di coxartrosi, specificare lateralità, grado (riduzione della rima articolare, osteofitosi marginale, sclerosi subcondrale, geodi) ed eventuali segni di conflitto femoro-acetabolare se evidenti.",
-    "In presenza di protesi d'anca (PTA / endoprotesi), descrivere posizionamento, eventuale allineamento/lussazione, zone di osteolisi/mobilizzazione periprotesica e integrità della corticale femorale."
+    "In presenza di protesi d'anca (PTA / endoprotesi), descrivere lateralità, posizionamento, eventuale allineamento/lussazione, zone di osteolisi/mobilizzazione periprotesica e integrità della corticale femorale.",
+    "Nelle Conclusioni rimuovere sempre 'nei limiti della norma' se negli appunti sono presenti fratture, lussazioni, artrosi significativa o complicanze protesiche."
   ],
   indications: {
     trauma: {
