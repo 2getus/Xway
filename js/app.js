@@ -1,6 +1,6 @@
 (function () {
   window.__xwayAppBooted = true;
-  window.XWAY_APP_VERSION = "2.0.4";
+  window.XWAY_APP_VERSION = "2.0.5";
 
   var NL = String.fromCharCode(10);
   var CR = String.fromCharCode(13);
@@ -115,8 +115,9 @@
     },
     {
       id: "msk",
-      label: "Osteomuscolare (MSK)",
+      label: "Osteoarticolare (MSK)",
       icon: ORGAN_ICONS.msk,
+      twoStepModality: true,
       match: function (item) {
         var id = String(item.id || "").toLowerCase();
         var cat = String(item.category || "").toUpperCase();
@@ -164,7 +165,7 @@
     }
   ];
 
-  var MOD_ORDER = { RX: 1, ETG: 2, TC: 3, RMN: 4 };
+  var MOD_ORDER = { RX: 1, RMN: 2, TC: 3, ETG: 4 };
 
   var FALLBACK_ITEMS = [
     { modality: "RMN", id: "rm_prostata", label: "RM Prostata Multiparametrica", badge: "PI-RADS v2.1", hasContrast: true },
@@ -186,7 +187,7 @@
   function collectAllExams() {
     var items = [];
     var seen = {};
-    var mods = ["RX", "ETG", "TC", "RMN"];
+    var mods = ["RX", "RMN", "TC", "ETG"];
 
     if (window.XWAY_RADS_CATALOG && window.XWAY_RADS_CATALOG.modalities) {
       mods.forEach(function (mod) {
@@ -258,7 +259,7 @@
     user: null,
     theme: "blackboard",
     activeOrgan: "uomo",
-    activeModalityFilter: "ALL",
+    activeModalityFilter: null,
     selection: null,
     priorText: "",
     priorDate: "",
@@ -417,11 +418,18 @@
       btn.innerHTML = grp.icon;
       btn.addEventListener("click", function () {
         state.activeOrgan = grp.id;
-        state.activeModalityFilter = "ALL";
-        var grpExams = collectAllExams().filter(grp.match);
         renderOrganNav();
-        if (grpExams.length) {
-          applySelection(buildSelectionFromExam(grpExams[0]), false);
+
+        if (grp.twoStepModality) {
+          /* In Osteoarticolare: prima scegli la metodica (RX / RMN / TC / ETG) */
+          state.activeModalityFilter = null;
+          renderDistrictBar(state.selection);
+        } else {
+          state.activeModalityFilter = "ALL";
+          var grpExams = collectAllExams().filter(grp.match);
+          if (grpExams.length) {
+            applySelection(buildSelectionFromExam(grpExams[0]), false);
+          }
         }
         safeFocusInput();
       });
@@ -429,10 +437,7 @@
     });
   }
 
-  function applySelection(selection, preserveUserText) {
-    state.selection = selection;
-    state.supplementalChoices = {};
-
+  function renderDistrictBar(selection) {
     var allExams = collectAllExams();
     var currentGroup =
       ORGAN_GROUPS.find(function (g) { return g.id === state.activeOrgan; }) || ORGAN_GROUPS[0];
@@ -443,68 +448,92 @@
         return (MOD_ORDER[a.modality] || 99) - (MOD_ORDER[b.modality] || 99);
       });
 
-    /* Rileva le tecniche presenti nell'organo corrente (RX / ETG / TC / RMN) */
     var availableMods = [];
-    ["RX", "ETG", "TC", "RMN"].forEach(function (m) {
+    ["RX", "RMN", "TC", "ETG"].forEach(function (m) {
       if (groupExams.some(function (e) { return e.modality === m; })) {
         availableMods.push(m);
       }
     });
 
-    if (
-      state.activeModalityFilter !== "ALL" &&
-      availableMods.indexOf(state.activeModalityFilter) === -1
-    ) {
-      state.activeModalityFilter = "ALL";
-    }
-
-    var visibleExams =
-      state.activeModalityFilter === "ALL"
-        ? groupExams
-        : groupExams.filter(function (e) { return e.modality === state.activeModalityFilter; });
-
     els.districtBar.innerHTML = "";
 
-    /* Se ci sono piu tecniche (es. in MSK: RX, ETG, TC, RMN), mostra il mini-filtro tecnica */
-    if (availableMods.length > 1) {
-      var filterWrap = document.createElement("div");
-      filterWrap.style.cssText =
-        "display:inline-flex;align-items:center;gap:4px;margin-right:8px;padding-right:8px;border-right:1px solid var(--border-subtle);flex-shrink:0;";
+    /* MODALITA A 2 STEP PER OSTEOARTICOLARE (MSK):
+       1) Prima vedi SOLO RX / RMN / TC / ETG
+       2) Cliccata la metodica, si apre sotto la riga con SOLO gli esami di quella metodica */
+    if (currentGroup.twoStepModality) {
+      els.districtBar.style.flexDirection = "column";
+      els.districtBar.style.alignItems = "flex-start";
+      els.districtBar.style.gap = "8px";
 
-      var allBtn = document.createElement("button");
-      allBtn.type = "button";
-      allBtn.className = "mini-chip-btn" + (state.activeModalityFilter === "ALL" ? " is-active" : "");
-      allBtn.textContent = "Tutte";
-      allBtn.style.fontWeight = state.activeModalityFilter === "ALL" ? "700" : "500";
-      allBtn.addEventListener("click", function () {
-        state.activeModalityFilter = "ALL";
-        applySelection(state.selection, true);
-        safeFocusInput();
-      });
-      filterWrap.appendChild(allBtn);
+      var modRow = document.createElement("div");
+      modRow.style.cssText = "display:flex;align-items:center;gap:8px;flex-wrap:wrap;";
 
       availableMods.forEach(function (m) {
+        var isActive = state.activeModalityFilter === m;
+        var countMod = groupExams.filter(function (e) { return e.modality === m; }).length;
         var mb = document.createElement("button");
         mb.type = "button";
-        mb.className = "mini-chip-btn" + (state.activeModalityFilter === m ? " is-active" : "");
-        mb.textContent = m;
-        mb.style.fontWeight = state.activeModalityFilter === m ? "700" : "500";
+        mb.className = "district-pill" + (isActive ? " is-active" : "");
+        mb.style.fontWeight = "700";
+        mb.innerHTML =
+          "<span>" +
+          escapeHtml(m) +
+          '</span><span class="district-pill-tag" style="margin-left:5px;opacity:0.75;">' +
+          countMod +
+          "</span>";
         mb.addEventListener("click", function () {
           state.activeModalityFilter = m;
           var firstInMod = groupExams.find(function (e) { return e.modality === m; });
-          applySelection(firstInMod ? buildSelectionFromExam(firstInMod) : state.selection, !firstInMod);
+          if (firstInMod) {
+            applySelection(buildSelectionFromExam(firstInMod), false);
+          } else {
+            renderDistrictBar(state.selection);
+          }
           safeFocusInput();
         });
-        filterWrap.appendChild(mb);
+        modRow.appendChild(mb);
       });
 
-      els.districtBar.appendChild(filterWrap);
+      els.districtBar.appendChild(modRow);
+
+      if (state.activeModalityFilter) {
+        var examsInMod = groupExams.filter(function (e) {
+          return e.modality === state.activeModalityFilter;
+        });
+        var examRow = document.createElement("div");
+        examRow.style.cssText =
+          "display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding-top:6px;border-top:1px solid var(--border-subtle);width:100%;";
+
+        examsInMod.forEach(function (exam) {
+          var pill = document.createElement("button");
+          pill.type = "button";
+          pill.className =
+            "district-pill" +
+            (selection && exam.id === selection.district.id ? " is-active" : "");
+          pill.innerHTML = "<span>" + escapeHtml(exam.label) + "</span>";
+          pill.addEventListener("click", function () {
+            applySelection(buildSelectionFromExam(exam), false);
+            safeFocusInput();
+          });
+          examRow.appendChild(pill);
+        });
+
+        els.districtBar.appendChild(examRow);
+      }
+      return;
     }
 
-    visibleExams.forEach(function (exam) {
+    /* MODALITA DIRETTA PER GLI ALTRI ORGANI */
+    els.districtBar.style.flexDirection = "row";
+    els.districtBar.style.alignItems = "center";
+    els.districtBar.style.gap = "";
+
+    groupExams.forEach(function (exam) {
       var pill = document.createElement("button");
       pill.type = "button";
-      pill.className = "district-pill" + (exam.id === selection.district.id ? " is-active" : "");
+      pill.className =
+        "district-pill" +
+        (selection && exam.id === selection.district.id ? " is-active" : "");
       pill.innerHTML =
         '<span class="district-pill-tag" style="margin-right:4px;opacity:0.9;">' +
         escapeHtml(exam.modality) +
@@ -518,6 +547,13 @@
       });
       els.districtBar.appendChild(pill);
     });
+  }
+
+  function applySelection(selection, preserveUserText) {
+    state.selection = selection;
+    state.supplementalChoices = {};
+
+    renderDistrictBar(selection);
 
     els.activeProtocolBadge.textContent = selection.module.version;
 
