@@ -173,6 +173,8 @@
   var FALLBACK_ITEMS = [
     { modality: "RMN", id: "rm_prostata", label: "RM Prostata Multiparametrica", badge: "PI-RADS v2.1", hasContrast: true },
     { modality: "ETG", id: "eco_testicolo_scroto", label: "Ecografia Testicolo / Scroto", badge: "Urgenza", hasContrast: false },
+    { modality: "RX", id: "rx_mammografia", label: "Mammografia Bilaterale / DBT", badge: "BI-RADS", hasContrast: false },
+    { modality: "ETG", id: "eco_mammella", label: "Ecografia Mammaria Bilaterale", badge: "BI-RADS", hasContrast: false },
     { modality: "RMN", id: "rm_mammella", label: "RM Mammella Bilaterale", badge: "BI-RADS", hasContrast: true },
     { modality: "RMN", id: "rm_pelvi_femminile", label: "RM Pelvi Femminile / Ovaio", badge: "O-RADS", hasContrast: true },
     { modality: "RMN", id: "rm_endometriosi", label: "RM Pelvi Femminile — Endometriosi", badge: "Endometriosi", hasContrast: true },
