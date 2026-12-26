@@ -1,5 +1,5 @@
 window.XWAY_RADS_CATALOG = {
-  version: "1.1.0",
+  version: "1.2.0",
   modalities: {
     TC: {
       label: "Tomografia Computerizzata (TC)",
@@ -8,7 +8,8 @@ window.XWAY_RADS_CATALOG = {
         { id: "tc_colonna_cervicale", label: "TC Colonna Cervicale", badge: "Master" },
         { id: "tc_orecchio", label: "TC Orecchio / Rocche Petrose SMDC", badge: "Master" },
         { id: "tc_massiccio_facciale", label: "TC Massiccio Facciale / Seni Paranasali SMDC", badge: "Master" },
-        { id: "angio_tc_tep", label: "Angio-TC Torace / TEP (Urgenza)", badge: "Urgenza" }
+        { id: "angio_tc_tep", label: "Angio-TC Torace / TEP (Urgenza)", badge: "Urgenza" },
+        { id: "tc_torace_lungrads", label: "TC Torace Screening / Noduli Polmonari (Lung-RADS v2026)", badge: "Lung-RADS v2026" }
       ]
     },
     ETG: {
@@ -18,7 +19,9 @@ window.XWAY_RADS_CATALOG = {
         { id: "eco_colica_renale", label: "Ecografia Colica Renale / Apparato Urinario", badge: "Urgenza" },
         { id: "eco_fegato_shearwave", label: "Ecografia Fegato + Elastografia 2D Shear Wave", badge: "2D-SWE" },
         { id: "eco_spalla_ginocchio", label: "Ecografia Muscolo-Scheletrica (Spalla / Ginocchio)", badge: "Master" },
-        { id: "eco_vescica_prostata", label: "Ecografia Vescico-Prostatica Sovrapubica (con RPM)", badge: "RPM" }
+        { id: "eco_vescica_prostata", label: "Ecografia Vescico-Prostatica Sovrapubica (con RPM)", badge: "RPM" },
+        { id: "ceus_fegato_lirads", label: "CEUS Fegato (LI-RADS CEUS v2027 / TRA v2024)", badge: "LI-RADS CEUS v2027" },
+        { id: "eco_sorveglianza_hcc_lirads", label: "Ecografia Sorveglianza HCC (LI-RADS US Surveillance v2024)", badge: "LI-RADS US v2024" }
       ]
     },
     RX: {
@@ -44,6 +47,7 @@ window.XWAY_RADS_CATALOG = {
         { id: "rm_pelvi_femminile", label: "RM Pelvi Femminile (Utero / Annessi / O-RADS MRI)", badge: "O-RADS" },
         { id: "rm_retto", label: "RM Retto (Stadiazione / Post-Neoadiuvante)", badge: "Master" },
         { id: "rm_colangio", label: "Colangio-RM (MRCP)", badge: "Master" },
+        { id: "rm_entero", label: "Entero-RM (MR Enterography)", badge: "ECCO-ESGAR" },
         { id: "rm_ginocchio", label: "RM Ginocchio (MSK)", badge: "Master" },
         { id: "rm_spalla", label: "RM Spalla (MSK)", badge: "Master" }
       ]
