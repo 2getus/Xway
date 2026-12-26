@@ -1,5 +1,5 @@
 window.XWAY_RADS_CATALOG = {
-  version: "1.5.0",
+  version: "1.5.1",
   modalities: {
     TC: {
       label: "Tomografia Computerizzata (TC)",
@@ -21,6 +21,7 @@ window.XWAY_RADS_CATALOG = {
         { id: "eco_addome_completo", label: "Ecografia Addome Completo / Urgenza", badge: "Master" },
         { id: "eco_colica_renale", label: "Ecografia Colica Renale / Apparato Urinario", badge: "Urgenza" },
         { id: "eco_fegato_shearwave", label: "Ecografia Fegato + Elastografia 2D Shear Wave", badge: "2D-SWE" },
+        { id: "eco_mammella", label: "Ecografia Mammaria Bilaterale (BI-RADS)", badge: "BI-RADS" },
         { id: "eco_spalla_ginocchio", label: "Ecografia Muscolo-Scheletrica (Spalla / Ginocchio)", badge: "Master", category: "MSK" },
         { id: "eco_vescica_prostata", label: "Ecografia Vescico-Prostatica Sovrapubica (con RPM)", badge: "RPM" },
         { id: "eco_testicolo_scroto", label: "Ecografia Testicolo / Scroto (Urgenza / PS / Massa)", badge: "Urgenza" },
@@ -33,6 +34,7 @@ window.XWAY_RADS_CATALOG = {
       templates: [
         { id: "rx_torace", label: "RX Torace (1P / 2P)", badge: "Master" },
         { id: "rx_addome_vuoto", label: "RX Addome a Vuoto", badge: "Master" },
+        { id: "rx_mammografia", label: "Mammografia Bilaterale / DBT (BI-RADS)", badge: "BI-RADS" },
         { id: "rx_bacino", label: "RX Bacino (AP / Proiezioni dedicate)", badge: "Master", category: "MSK" },
         { id: "rx_colonna", label: "RX Colonna (Cervicale / Dorsale / Lombo-Sacrale)", badge: "Master", category: "MSK" },
         { id: "rx_controllo_ortopedico", label: "RX Controllo Ortopedico / Frattura / Mezzi di Sintesi", badge: "Master", category: "MSK" },
