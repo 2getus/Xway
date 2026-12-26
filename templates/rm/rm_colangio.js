@@ -6,42 +6,50 @@ window.XWAY_TEMPLATES_INDEX.register({
   hasContrast: false,
   defaultReportTemplate: {
     tecnica:
-      "Esame di colangiopancreatografia in risonanza magnetica (Colangio-RM / MRCP) eseguito con bobina di superficie multicanale mediante sequenze fortemente T2-pesate 2D/3D (MIP/radial) e sequenze assiali e coronali T1-pesate e T2-pesate (anche con soppressione del grasso) e DWI con mappa ADC [senza / con somministrazione e.v. di mezzo di contrasto paramagnetico].",
+      "Esame di colangiopancreatografia in risonanza magnetica (MRCP) eseguito mediante sequenze fortemente T2-pesate 2D e 3D ad alta risoluzione sui piani coronali e obliqui con ricostruzioni MIP, associate a sequenze morfologiche T2-pesate (con e senza soppressione del grasso), T1-pesate dual-echo e studio in diffusione (DWI) dell'addome superiore.",
     reperti:
-      "Vie biliari intraepatiche: di regolare calibro, decorso e morfologia bilateralmente, prive di dilatazioni focali o diffuse, stenosi o difetti di riempimento endoluminali riferibili a calcoli.\n\n" +
-      "Via biliare principale (VBP / coledoco): di regolare calibro (diametro massimo [X] mm), decorso e sbocco in sede papillare, priva di stenosi o formazioni litiasiche endoluminali.\n\n" +
-      "Colecisti e dotto cistico: colecisti normodistesa, a pareti sottili e regolari, priva di formazioni litiasiche o fango biliare endoluminale. Regolare inserzione e pervietà del dotto cistico.\n\n" +
-      "Dotto pancreatico principale (Wirsung): di regolare calibro, decorso e profilo lungo tutto il parenchima pancreatico (testa, corpo, coda), privo di dilatazioni, stenosi, interruzioni o difetti di riempimento. Assenza di lesioni cistiche pancreatiche comunicanti con il dotto principale.\n\n" +
-      "Parenchima epato-pancreatico e strutture adiacenti: nei limiti della sequenza e della risoluzione panoramica, regolare aspetto del parenchima epatico, pancreatico e splenico. Assenza di versamento fluido libero peripancreatico o endoperitoneale.",
+      "Vie biliari intraepatiche: di calibro e decorso regolari, prive di dilatazioni focali o diffuse, stenosi o difetti di riempimento endoluminali.\n\n" +
+      "Via biliare principale (VBP / coledoco): di calibro regolare (<= 6-7 mm o compatibile con età/pregressa colecistectomia), a pareti regolari, priva di difetti di riempimento riferibili a litiasi o formazioni espansive.\n\n" +
+      "Colecisti: normodistesa, a pareti regolari e sottili, priva di immagini di litiasi endoluminale o fango biliare; dotto cistico pervio e regolare.\n\n" +
+      "Dotto pancreatico principale (Wirsung) e dotti secondari: regolare calibro e decorso del dotto di Wirsung, senza dilatazioni, stenosi, salti di calibro o lesioni cistiche comunicanti.\n\n" +
+      "Parenchima epatico e pancreatico: regolare intensità di segnale di fegato, milza e pancreas nei limiti dell'esame senza mezzo di contrasto. Assenza di raccolte fluide peripancreatiche o periepatiche.",
     conclusioni:
-      "Esame di Colangio-RM nei limiti della norma, in assenza di dilatazione delle vie biliari intra- ed extraepatiche, litiasi coledocica o alterazioni del dotto pancreatico principale."
+      "Esame di colangio-RM nei limiti della norma, in assenza di dilatazioni delle vie biliari, litiasi coledocica o alterazioni del dotto pancreatico principale."
   },
-  requiredParameters: [],
+  requiredParameters: [
+    "Stato della colecisti (normodistesa, contratta, colecistectomizzato) e presenza/assenza di litiasi colecistica o fango biliare",
+    "Calibro massimo della via biliare principale (VBP / coledoco) in mm e presenza/assenza di dilatazione delle vie biliari intraepatiche",
+    "In caso di litiasi o difetto di riempimento nella VBP: numero, sede (prossimale/medio/distale/prepapillare) e dimensione massima in mm",
+    "In caso di stenosi biliare: sede esatta (ilare/epatico comune/coledoco/papilla), lunghezza, morfologia (brusca/regolare/asimmetrica) e grado di dilatazione a monte",
+    "Eventuali varianti anatomiche biliari clinicamente rilevanti (es. sbocco basso del cistico, dotto aberrante)",
+    "Calibro del dotto pancreatico principale (Wirsung) in mm e presenza/assenza di lesioni cistiche pancreatiche (con eventuale comunicazione con il Wirsung, dimensioni e noduli murali)"
+  ],
   promptRules: [
     "Non inserire markdown, grassetti o tabelle nel testo finale (plain text pulito per il RIS).",
-    "Riportare sempre il calibro massimo della via biliare principale (coledoco) in mm e segnalare eventuali dilatazioni delle vie biliari intraepatiche (diffuse, lobari o segmentarie).",
-    "In presenza di calcoli (colecisti o VBP), indicarne numero approssimativo, sede esatta (fondo/infundibolo colecisti, dotto cistico, tratto medio/distale/prepampollare del coledoco) e dimensioni in mm.",
-    "In caso di stenosi biliare, descriverne sede, estensione in mm, morfologia (regolare/brusca/a becco di flauto vs irregolare/eccentrica) ed eventuale massa associata.",
-    "Segnalare sempre eventuali varianti anatomiche di rilievo chirurgico (es. dotto epatico destro aberrante, inserzione bassa/mediale del dotto cistico, pancreas divisum).",
-    "In presenza di lesioni cistiche pancreatiche (es. IPMN), riportarne sede, numero, dimensioni in mm, eventuale comunicazione con il dotto di Wirsung ed eventuali segni di allarme (nodulo murale, calibro del Wirsung)."
+    "Specificare sempre lo stato della colecisti (presente/normodistesa/litiasica vs esiti di colecistectomia).",
+    "Riportare sempre il calibro massimo della via biliare principale (VBP) in mm e distinguere tra assenza di dilatazione e dilatazione intra- e/o extraepatica.",
+    "In presenza di calcoli o difetti di riempimento nella VBP, riportare numero, sede esatta (terzo prossimale, medio, distale/ampollare) e dimensione massima in mm.",
+    "In presenza di stenosi biliare, descrivere sede, lunghezza, morfologia (sospetta neoplastica vs benigna/infiammatoria) ed eventuale massa o ispessimento parietale associato.",
+    "In presenza di lesioni cistiche pancreatiche (es. IPMN), riportare sempre sede (testa/istmo/corpo/coda), dimensione massima in mm, presenza/assenza di comunicazione con il Wirsung, calibro del Wirsung e presenza/assenza di segni d'allarme (noduli murali, ispessimento settale, dilatazione del Wirsung).",
+    "Nelle Conclusioni rimuovere sempre 'nei limiti della norma' se sono presenti litiasi, dilatazioni, stenosi o lesioni cistiche pancreatiche."
   ],
   indications: {
-    litiasi_colestasi: {
-      label: "Sospetta litiasi coledocica / Colestasi",
+    sospetta_litiasi: {
+      label: "Sospetta litiasi coledocica / Colica biliare",
       promptRules: [
-        "Focalizzare prioritariamente sul calibro del coledoco, su eventuali difetti di riempimento endoluminali (distinguendoli da artefatti da flusso o bolle d'aria) e sulla litiasi della colecisti."
-      ]
-    },
-    cisti_pancreas: {
-      label: "Follow-up cisti pancreatiche / IPMN",
-      promptRules: [
-        "Evidenziare le dimensioni delle cisti, la comunicazione con il Wirsung, il calibro del dotto pancreatico principale e l'assenza/presenza di noduli murali o segni di allarme."
+        "Focalizzare prioritariamente su presenza/assenza di calcoli nella VBP (numero, sede e dimensioni), calibro della VBP, stato della colecisti e segni di infiammazione acuta."
       ]
     },
     stenosi_biliare: {
-      label: "Stenosi biliare / Colangite / Pre-operatorio",
+      label: "Ittero / Studio stenosi biliare",
       promptRules: [
-        "Descrivere la distribuzione delle stenosi/dilatazioni (es. aspetto a corona di rosario nella colangite sclerosante), l'anatomia biliare (varianti) e l'eventuale estensione ilare."
+        "Descrivere il livello e le caratteristiche della stenosi (lunghezza, simmetria, brusca interruzione), il grado di dilatazione a monte e l'eventuale indicazione a completamento con RM con mdc o ecoendoscopia."
+      ]
+    },
+    follow_up_ipmn: {
+      label: "Follow-up cisti pancreatiche / IPMN",
+      promptRules: [
+        "Confrontare le dimensioni con l'esame precedente, specificando comunicazione con il Wirsung, calibro del Wirsung ed eventuale comparsa di worrisome features."
       ]
     }
   }
