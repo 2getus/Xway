@@ -1,6 +1,6 @@
 (function () {
   window.__xwayAppBooted = true;
-  window.XWAY_APP_VERSION = "2.0.1";
+  window.XWAY_APP_VERSION = "2.0.2";
 
   var NL = String.fromCharCode(10);
   var CR = String.fromCharCode(13);
@@ -704,7 +704,11 @@
     return String(str || "").replace(/\*\*(.*?)\*\*/g, "$1").replace(/__(.*?)__/g, "$1").replace(/^#+\s*/gm, "").replace(/`/g, "").split(CR + NL).join(NL);
   }
   function escapeHtml(str) {
-    return String(str || "").replace(/&/g, "&").replace(/</g, "<").replace(/>/g, ">").replace(/"/g, """);
+    return String(str || "")
+      .replace(/&/g, "&")
+      .replace(/</g, "<")
+      .replace(/>/g, ">")
+      .replace(/"/g, """);
   }
   function setStatus(msg, isRec) {
     if (!els.dictationStatus) return;
