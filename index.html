@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>XWAY — Refertazione Radiologica Veloce</title>
-  <link rel="stylesheet" href="css/darkroom.css?v=2.4" />
+  <link rel="stylesheet" href="css/darkroom.css?v=2.5" />
 </head>
 <body data-theme="blackboard">
   <!-- BARRA DIAGNOSTICA VISIBILE SOLO IN CASO DI FILE MANCANTE SU GITHUB/VERCEL -->
@@ -312,30 +312,79 @@
   </script>
 
   <!-- MODULI CORE XWAY -->
-  <script src="js/config.js?v=2.4"></script>
-  <script src="js/session.js?v=2.4"></script>
-  <script src="js/privacy-guard.js?v=2.4"></script>
-  <script src="js/prior-reader.js?v=2.4"></script>
-  <script src="js/dictation.js?v=2.4"></script>
-  <script src="js/contrast-helper.js?v=2.4"></script>
+  <script src="js/config.js?v=2.5"></script>
+  <script src="js/session.js?v=2.5"></script>
+  <script src="js/privacy-guard.js?v=2.5"></script>
+  <script src="js/prior-reader.js?v=2.5"></script>
+  <script src="js/dictation.js?v=2.5"></script>
+  <script src="js/contrast-helper.js?v=2.5"></script>
 
   <!-- CATALOGO ACR RADS + TEMPLATE NON-RADS -->
-  <script src="rads/pirads.js?v=2.4"></script>
-  <script src="rads/lirads.js?v=2.4"></script>
-  <script src="rads/birads.js?v=2.4"></script>
-  <script src="rads/tirads.js?v=2.4"></script>
-  <script src="rads/orads.js?v=2.4"></script>
-  <script src="rads/bosniak.js?v=2.4"></script>
-  <script src="rads/lungrads.js?v=2.4"></script>
-  <script src="rads/crads.js?v=2.4"></script>
-  <script src="rads/general-ct.js?v=2.4"></script>
-  <script src="rads/general-mri.js?v=2.4"></script>
-  <script src="rads/general-us.js?v=2.4"></script>
-  <script src="rads/general-rx.js?v=2.4"></script>
-  <script src="rads/index.js?v=2.4"></script>
+  <script src="rads/pirads.js?v=2.5"></script>
+  <script src="rads/lirads.js?v=2.5"></script>
+  <script src="rads/birads.js?v=2.5"></script>
+  <script src="rads/tirads.js?v=2.5"></script>
+  <script src="rads/orads.js?v=2.5"></script>
+  <script src="rads/bosniak.js?v=2.5"></script>
+  <script src="rads/lungrads.js?v=2.5"></script>
+  <script src="rads/crads.js?v=2.5"></script>
+  <script src="rads/general-ct.js?v=2.5"></script>
+  <script src="rads/general-mri.js?v=2.5"></script>
+  <script src="rads/general-us.js?v=2.5"></script>
+  <script src="rads/general-rx.js?v=2.5"></script>
+  <script src="rads/index.js?v=2.5"></script>
 
-  <script src="js/gemini-rads.js?v=2.4"></script>
-  <script src="js/app.js?v=2.4"></script>
+  <!-- REGISTRO TEMPLATE PREDEFINITI (TC / ETG / RX / RMN) -->
+  <script src="templates/index.js?v=2.5"></script>
+
+  <!-- TC -->
+  <script src="templates/tc/angio_tc_aorta_aaii.js?v=2.5"></script>
+  <script src="templates/tc/angio_tc_tep.js?v=2.5"></script>
+  <script src="templates/tc/tc_colonna_cervicale.js?v=2.5"></script>
+  <script src="templates/tc/tc_massiccio_facciale.js?v=2.5"></script>
+  <script src="templates/tc/tc_orecchio.js?v=2.5"></script>
+  <script src="templates/tc/tc_torace_lungrads.js?v=2.5"></script>
+  <script src="templates/tc/tc_total_body.js?v=2.5"></script>
+  <script src="templates/tc/uro_tc.js?v=2.5"></script>
+
+  <!-- ETG -->
+  <script src="templates/eco/ceus_fegato_lirads.js?v=2.5"></script>
+  <script src="templates/eco/eco_addome_completo.js?v=2.5"></script>
+  <script src="templates/eco/eco_colica_renale.js?v=2.5"></script>
+  <script src="templates/eco/eco_fegato_shearwave.js?v=2.5"></script>
+  <script src="templates/eco/eco_sorveglianza_hcc_lirads.js?v=2.5"></script>
+  <script src="templates/eco/eco_spalla_ginocchio.js?v=2.5"></script>
+  <script src="templates/eco/eco_vescica_prostata.js?v=2.5"></script>
+
+  <!-- RX -->
+  <script src="templates/rx/rx_addome_vuoto.js?v=2.5"></script>
+  <script src="templates/rx/rx_bacino.js?v=2.5"></script>
+  <script src="templates/rx/rx_cistouretrografia_minzionale.js?v=2.5"></script>
+  <script src="templates/rx/rx_colonna.js?v=2.5"></script>
+  <script src="templates/rx/rx_controllo_ortopedico.js?v=2.5"></script>
+  <script src="templates/rx/rx_torace.js?v=2.5"></script>
+
+  <!-- RMN -->
+  <script src="templates/rm/rm_bacino.js?v=2.5"></script>
+  <script src="templates/rm/rm_caviglia.js?v=2.5"></script>
+  <script src="templates/rm/rm_colangio.js?v=2.5"></script>
+  <script src="templates/rm/rm_colonna.js?v=2.5"></script>
+  <script src="templates/rm/rm_encefalo.js?v=2.5"></script>
+  <script src="templates/rm/rm_entero.js?v=2.5"></script>
+  <script src="templates/rm/rm_fegato.js?v=2.5"></script>
+  <script src="templates/rm/rm_ginocchio.js?v=2.5"></script>
+  <script src="templates/rm/rm_gomito.js?v=2.5"></script>
+  <script src="templates/rm/rm_mammella.js?v=2.5"></script>
+  <script src="templates/rm/rm_pelvi_femminile.js?v=2.5"></script>
+  <script src="templates/rm/rm_piede.js?v=2.5"></script>
+  <script src="templates/rm/rm_polso_mano.js?v=2.5"></script>
+  <script src="templates/rm/rm_prostata.js?v=2.5"></script>
+  <script src="templates/rm/rm_retto.js?v=2.5"></script>
+  <script src="templates/rm/rm_spalla.js?v=2.5"></script>
+  <script src="templates/rm/rm_vescica.js?v=2.5"></script>
+
+  <script src="js/gemini-rads.js?v=2.5"></script>
+  <script src="js/app.js?v=2.5"></script>
 
   <script>
     if (!window.__xwayAppBooted) {
