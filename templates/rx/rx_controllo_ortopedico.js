@@ -15,13 +15,21 @@ window.XWAY_TEMPLATES_INDEX.register({
     conclusioni:
       "Controllo radiografico sostanzialmente regolare, con mantenimento dei rapporti di allineamento dei monconi di frattura e [mezzi di sintesi in sede / regolare evoluzione del callo osseo]."
   },
-  requiredParameters: [],
+  requiredParameters: [
+    "Segmento osseo o articolazione esatta e lateralità (destro/sinistro/bilaterale)",
+    "Modalità di esecuzione (proiezioni eseguite ed eventuale presenza di apparecchio gessato o tutore)",
+    "Confronto con esame precedente (disponibile con data vs non disponibile)",
+    "Sede esatta della rima di frattura e stato di consolidazione (inalterata, callo osseo iniziale, parziale, consolidata o ritardo di consolidazione/pseudoartrosi)",
+    "Allineamento dei monconi di frattura (mantenuto vs scomposizione secondaria, angolazione, rotazione o accorciamento)",
+    "Eventuali mezzi di sintesi o protesi (tipologia: placca, viti, chiodo endomidollare, fili di Kirschner, protesi; integrità del materiale, corretto posizionamento ed eventuale mobilizzazione, alone di osteolisi o protrusione intra-articolare)"
+  ],
   promptRules: [
     "Non inserire markdown, grassetti o tabelle nel testo finale (plain text pulito per il RIS).",
     "Specificare sempre segmento osseo, lateralità (destro/sinistro) ed eventuale presenza di apparecchio gessato o tutore (ricordando che il gesso riduce la risoluzione per i fini dettagli corticali).",
     "Se presente un esame precedente, confrontare esplicitamente: variazione dell'asse/scomposizione, evoluzione del callo osseo (assente, iniziale, consolidato) e stabilità dei mezzi di sintesi.",
     "In presenza di mezzi di sintesi o protesi, verificare sempre integrità del materiale, eventuale mobilizzazione/alone di radiotrasparenza (osteolisi) o protrusione intra-articolare delle viti.",
-    "Non inventare date di esami precedenti: usare solo i riferimenti forniti dal medico; se mancanti, lasciare il segnaposto pulito."
+    "Non inventare date di esami precedenti: usare solo i riferimenti forniti dal medico; se mancanti, lasciare il segnaposto pulito.",
+    "Nelle Conclusioni rimuovere sempre 'sostanzialmente regolare' se negli appunti sono presenti scomposizioni secondarie, ritardi di consolidazione/pseudoartrosi, rotture o segni di mobilizzazione dei mezzi di sintesi."
   ],
   indications: {
     controllo_gesso: {
