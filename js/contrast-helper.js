@@ -217,3 +217,102 @@ window.XWAY_CONTRAST = (function () {
         volumeMl: volStandard,
         flowRate: "3.0 ml/s",
         cannula: "18-20G",
+        dosingBasis: basisLabel,
+        phases: "Basale | Nefrografica (~90-100 s) | Escretoria urografica (~8-10 min)",
+        tecnicaText:
+          "Esame Uro-TC eseguito prima e dopo somministrazione e.v. di " +
+          volStandard + " ml di mezzo di contrasto iodato (" + conc + " mgI/ml, flusso 3.0 ml/s, accesso 18-20G, flush di fisiologica) con acquisizioni in fase basale, nefrografica (~90-100 s) ed escretoria urografica (~8-10 min)."
+      };
+    }
+
+    if (id.indexOf("tep") !== -1) {
+      return {
+        agent: "Iodato e.v. (" + conc + " mgI/ml)",
+        volumeMl: volTep,
+        flowRate: "4.0-4.5 ml/s",
+        cannula: "18G",
+        dosingBasis: basisLabel,
+        phases: "Angio-TC polmonare con bolus tracking sul tronco polmonare comune (~120 HU)",
+        tecnicaText:
+          "Esame Angio-TC del torace per ricerca di embolia polmonare (TEP) eseguito dopo somministrazione e.v. di " +
+          volTep + " ml di mezzo di contrasto iodato (" + conc + " mgI/ml, flusso 4.0-4.5 ml/s, accesso 18G, flush di fisiologica 40 ml) con bolus tracking sul tronco polmonare comune."
+      };
+    }
+
+    if (id.indexOf("aorta") !== -1 || id.indexOf("angio") !== -1) {
+      return {
+        agent: "Iodato e.v. (" + conc + " mgI/ml)",
+        volumeMl: volAngio,
+        flowRate: "4.0 ml/s",
+        cannula: "18G",
+        dosingBasis: basisLabel,
+        phases: "Basale (ricerca ematoma intramurale) | Angio-arteriosa (bolus tracking) | Venosa tardiva se indicata",
+        tecnicaText:
+          "Esame Angio-TC eseguito prima e dopo somministrazione e.v. di " +
+          volAngio + " ml di mezzo di contrasto iodato (" + conc + " mgI/ml, flusso 4.0 ml/s, accesso 18G, flush di fisiologica) con bolus tracking in aorta e ricostruzioni MPR/MIP/VR."
+      };
+    }
+
+    if (id.indexOf("total_body") !== -1) {
+      return {
+        agent: "Iodato e.v. (" + conc + " mgI/ml)",
+        volumeMl: volStandard,
+        flowRate: "3.0-3.5 ml/s",
+        cannula: "18-20G",
+        dosingBasis: basisLabel,
+        phases: "Arteriosa torace/addome sup (~25-30 s) | Portale addome/pelvi (~65-70 s) | [Encefalo tardiva se indicato]",
+        tecnicaText:
+          "Esame TC Total Body eseguito con somministrazione e.v. di " +
+          volStandard + " ml di mezzo di contrasto iodato (" + conc + " mgI/ml, flusso 3.0-3.5 ml/s, accesso 18-20G, flush di fisiologica) con acquisizioni in fase arteriosa e portale."
+      };
+    }
+
+    return {
+      agent: "Iodato e.v. (" + conc + " mgI/ml)",
+      volumeMl: volStandard,
+      flowRate: "3.0 ml/s",
+      cannula: "18-20G",
+      dosingBasis: basisLabel,
+      phases: "Basale | Portale (~65-70 s) [eventuale arteriosa/tardiva se indicata]",
+      tecnicaText:
+        "Esame TC eseguito prima e dopo somministrazione e.v. di " +
+        volStandard + " ml di mezzo di contrasto iodato (" + conc + " mgI/ml, flusso 3.0 ml/s, accesso 18-20G, seguito da flush di soluzione fisiologica)."
+    };
+  }
+
+  function computeProtocol(opts) {
+    opts = opts || {};
+    var egfrDirect = opts.directEgfr !== "" && opts.directEgfr !== null && opts.directEgfr !== undefined
+      ? parseFloat(opts.directEgfr)
+      : null;
+    var egfr = !isNaN(egfrDirect) && egfrDirect !== null
+      ? Math.round(egfrDirect)
+      : computeEgfrCkdEpi2021(opts.creatinine, opts.age, opts.sex);
+
+    var lbwKg = computeLbwBoer(opts.weightKg, opts.heightCm, opts.sex);
+    var renal = evaluateRenalSafety(egfr, opts.modality);
+    var proto = getExamProtocol(opts.modality, opts.district, opts.weightKg, opts.iodineConc, lbwKg);
+
+    return {
+      version: VERSION,
+      egfr: egfr,
+      lbwKg: lbwKg,
+      dosingBasis: proto.dosingBasis,
+      renal: renal,
+      agent: proto.agent,
+      volumeMl: proto.volumeMl,
+      flowRate: proto.flowRate,
+      cannula: proto.cannula,
+      phases: proto.phases,
+      tecnicaText: proto.tecnicaText
+    };
+  }
+
+  return {
+    version: VERSION,
+    computeEgfrCkdEpi2021: computeEgfrCkdEpi2021,
+    computeLbwBoer: computeLbwBoer,
+    evaluateRenalSafety: evaluateRenalSafety,
+    computeProtocol: computeProtocol
+  };
+})();
