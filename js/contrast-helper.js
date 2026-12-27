@@ -19,18 +19,24 @@ window.XWAY_CONTRAST = (function () {
     return Math.round(egfr);
   }
 
-  /* Calcolo Massa Magra (LBW, kg) con formula di Boer (1984) — standard radiologico per MdC iodato */
+  /* Calcolo Massa Magra (LBW, kg) con formula di Boer (1984) — richiede peso (kg), altezza (cm) e sesso */
   function computeLbwBoer(weightKg, heightCm, sex) {
     var w = parseFloat(weightKg);
     var h = parseFloat(heightCm);
-    if (!w || w < 30 || w > 250 || !h || h < 120 || h > 230) return null;
+    if (!w || w < 30 || w > 250 || !h || isNaN(h)) return null;
+
+    /* Se inserita in metri (es. 1.75), converte automaticamente in cm */
+    if (h > 1.0 && h < 2.5) {
+      h = h * 100;
+    }
+    if (h < 120 || h > 230) return null;
 
     var isFemale = String(sex || "M").toUpperCase() === "F";
     var lbw = isFemale
       ? (0.252 * w) + (0.473 * h) - 48.3
       : (0.407 * w) + (0.267 * h) - 19.2;
 
-    /* La massa magra non può superare il peso corporeo reale né scendere sotto soglia fisiologica minima */
+    /* Limite fisiologico: la LBW non può superare il peso reale */
     lbw = Math.min(w, Math.max(25, lbw));
     return Math.round(lbw * 10) / 10;
   }
@@ -98,7 +104,7 @@ window.XWAY_CONTRAST = (function () {
     };
   }
 
-  /* Calcolo volume TC basato su grammi di iodio/kg (su LBW Boer se disponibile, altrimenti TBW) e concentrazione (300/350/370/400 mgI/mL) */
+  /* Calcolo volume TC basato su grammi di iodio/kg (su LBW Boer se presente, altrimenti TBW) e concentrazione (300/350/370/400 mgI/mL) */
   function computeIodinatedVolume(massKg, gramsIodinePerKg, concMgI, capMl) {
     var conc = parseInt(concMgI, 10) || 350;
     var gTotal = massKg * gramsIodinePerKg;
@@ -195,7 +201,7 @@ window.XWAY_CONTRAST = (function () {
     var volTep = computeIodinatedVolume(refMass, useBoer ? 0.45 : 0.35, conc, 100);
     var basisLabel = useBoer
       ? "LBW Boer (" + lbwKg + " kg)"
-      : "Peso corporeo (" + w + " kg — inserisci altezza per LBW Boer)";
+      : "Peso corporeo (" + w + " kg — inserisci altezza per Boer)";
 
     if (id.indexOf("pancreas") !== -1) {
       return {
@@ -289,7 +295,8 @@ window.XWAY_CONTRAST = (function () {
       ? Math.round(egfrDirect)
       : computeEgfrCkdEpi2021(opts.creatinine, opts.age, opts.sex);
 
-    var lbwKg = computeLbwBoer(opts.weightKg, opts.heightCm, opts.sex);
+    var rawHeight = opts.heightCm !== undefined ? opts.heightCm : opts.height;
+    var lbwKg = computeLbwBoer(opts.weightKg, rawHeight, opts.sex);
     var renal = evaluateRenalSafety(egfr, opts.modality);
     var proto = getExamProtocol(opts.modality, opts.district, opts.weightKg, opts.iodineConc, lbwKg);
 
