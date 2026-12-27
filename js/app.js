@@ -1,6 +1,6 @@
 (function () {
   window.__xwayAppBooted = true;
-  window.XWAY_APP_VERSION = "2.0.9";
+  window.XWAY_APP_VERSION = "2.1.0";
 
   var NL = String.fromCharCode(10);
   var CR = String.fromCharCode(13);
@@ -309,6 +309,7 @@
     mdcDrawer: document.getElementById("mdcDrawer"),
     mdcCloseBtn: document.getElementById("mdcCloseBtn"),
     mdcWeight: document.getElementById("mdcWeight"),
+    mdcHeight: document.getElementById("mdcHeight"),
     mdcCreatinine: document.getElementById("mdcCreatinine"),
     mdcAge: document.getElementById("mdcAge"),
     mdcSex: document.getElementById("mdcSex"),
@@ -318,6 +319,7 @@
     mdcRenalNote: document.getElementById("mdcRenalNote"),
     mdcVolumeOut: document.getElementById("mdcVolumeOut"),
     mdcFlowOut: document.getElementById("mdcFlowOut"),
+    mdcBoerOut: document.getElementById("mdcBoerOut"),
     mdcPhasesOut: document.getElementById("mdcPhasesOut"),
     mdcInsertBtn: document.getElementById("mdcInsertBtn"),
     patientLastName: document.getElementById("patientLastName"),
@@ -601,7 +603,7 @@
   }
 
   /* =========================================================
-     CONTRASTO, PRECEDENTI, DETTATURA, COPIA (INVARIATI)
+     CONTRASTO (FORMULA DI BOER + CKD-EPI 2021), PRECEDENTI, DETTATURA, COPIA
      ========================================================= */
   function toggleContrastDrawer(forceState) {
     state.contrastOpen = typeof forceState === "boolean" ? forceState : !state.contrastOpen;
@@ -616,18 +618,26 @@
       var result = window.XWAY_CONTRAST.computeProtocol({
         modality: state.selection.modality,
         district: state.selection.district.id,
-        weightKg: els.mdcWeight.value,
-        creatinine: els.mdcCreatinine.value,
-        age: els.mdcAge.value,
-        sex: els.mdcSex.value,
-        directEgfr: els.mdcDirectEgfr.value,
+        weightKg: els.mdcWeight ? els.mdcWeight.value : 75,
+        heightCm: els.mdcHeight ? els.mdcHeight.value : "",
+        creatinine: els.mdcCreatinine ? els.mdcCreatinine.value : "",
+        age: els.mdcAge ? els.mdcAge.value : "",
+        sex: els.mdcSex ? els.mdcSex.value : "M",
+        directEgfr: els.mdcDirectEgfr ? els.mdcDirectEgfr.value : "",
         iodineConc: els.mdcIodineConc ? els.mdcIodineConc.value : 350
       });
+      var volStr = String(result.volumeMl || "—");
+      if (volStr !== "—" && volStr.toLowerCase().indexOf("ml") === -1) {
+        volStr = volStr + " ml";
+      }
       els.mdcRenalBadge.className = "mdc-renal-badge level-" + result.renal.level;
       els.mdcRenalBadge.textContent = result.renal.badge;
       els.mdcRenalNote.textContent = result.renal.note;
-      els.mdcVolumeOut.textContent = result.volumeMl + " ml";
+      els.mdcVolumeOut.textContent = volStr;
       els.mdcFlowOut.textContent = result.flowRate + " (" + result.cannula + ")";
+      if (els.mdcBoerOut) {
+        els.mdcBoerOut.textContent = result.dosingBasis || "—";
+      }
       els.mdcPhasesOut.textContent = result.phases;
       els.mdcInsertBtn.setAttribute("data-tecnica-preview", result.tecnicaText);
     }
@@ -643,7 +653,15 @@
       toggleContrastDrawer(false);
     });
   }
-  [els.mdcWeight, els.mdcCreatinine, els.mdcAge, els.mdcSex, els.mdcDirectEgfr, els.mdcIodineConc].forEach(function (inp) {
+  [
+    els.mdcWeight,
+    els.mdcHeight,
+    els.mdcCreatinine,
+    els.mdcAge,
+    els.mdcSex,
+    els.mdcDirectEgfr,
+    els.mdcIodineConc
+  ].forEach(function (inp) {
     if (!inp) return;
     inp.addEventListener("input", recalculateContrast);
     inp.addEventListener("change", recalculateContrast);
